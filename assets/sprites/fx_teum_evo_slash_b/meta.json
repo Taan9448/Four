@@ -25,12 +25,12 @@
   "facing": "right",
   "fallbackLevel": 1,
   "virtualFrames": 6,
-  "sourceHash": "2573ddf18d5b3b0d",
+  "sourceHash": "d493a2274273ad98",
   "placeholder": false,
   "resizedFrom": null,
   "sourceSize": [
     1536,
     1024
   ],
-  "gridPurity": 0.713
+  "gridPurity": 0.656
 }
