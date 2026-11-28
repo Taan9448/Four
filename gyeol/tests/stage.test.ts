@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import data from '../data/duel.json';
 import { boostFor, FX_MAX_BOOST, FX_TARGET } from '../src/fxfill';
 import { fitFx, GROUND, H, SCALE, W, worldToScreen } from '../src/layout';
+// 그림 모듈은 첫 불러오기가 느리다(그림 목록이 크다) — 테스트 안에서 불러오면 30초 제한에 걸려, 파일을 읽을 때 한 번 불러 둔다
+import { comboMilestone, comboStyle, TECH_COLOR, TECH_IDS } from '../src/render';
 
 /** 서 있는 그림(idle 첫 칸)에서 보이는 키(px) */
 async function standHeight(sprite: string): Promise<number | null> {
@@ -73,7 +75,6 @@ describe('이펙트 크기 맞추기(2026-11-14)', () => {
 
 describe('연속 박자 숫자(2026-11-14)', () => {
   it('숫자가 클수록 크게, 단계마다 색이 바뀌고, 5·10·20…이 고비', async () => {
-    const { comboStyle, comboMilestone } = await import('../src/render');
     const sizes = [1, 5, 10, 20, 30, 50, 100].map((n) => comboStyle(n).size);
     for (let i = 1; i < sizes.length; i++) expect(sizes[i]).toBeGreaterThan(sizes[i - 1]);
     expect(sizes.at(-1)!).toBeLessThanOrEqual(Math.round(64 * 1.9));
@@ -151,7 +152,6 @@ describe('원작 상대 20종 · 기술 다섯(2026-11-15)', () => {
     }
   });
   it('기술마다 이펙트(_a·_b)·컷인 명세와 색이 있다', async () => {
-    const { TECH_IDS, TECH_COLOR } = await import('../src/render');
     const techs = (data as unknown as { techs: { id: string }[] }).techs;
     expect([...TECH_IDS].sort()).toEqual(techs.map((t) => t.id).sort());
     for (const t of techs) {
