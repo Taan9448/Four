@@ -739,8 +739,8 @@
    "stay": 90
   },
   "chests": 45,
-  "chestEvery": 60,
-  "eliteChest": 0.5,
+  "chestEvery": 100,
+  "eliteChest": 0.3,
   "secrets": {
    "steles": 0,
    "altars": 10,
