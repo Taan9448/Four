@@ -144,6 +144,13 @@ export async function loadArt(s: State, sprite = s.hero.sprite): Promise<Art> {
       const a = await real(`fx_teum_evo_${k}`);
       if (a) kinds.set(`evo_${k}`, a);
     }),
+    // 극 변형(2026-11-28 「각성 조합이 늘어난 만큼 이펙트도」): fx_teum_evo_<종류>_b·_c — 극마다 a·b·c 중 하나
+    ...EVO_KINDS.flatMap((k) =>
+      EVO_VARIANTS.map(async (v) => {
+        const a = await real(`fx_teum_evo_${k}_${v}`);
+        if (a) kinds.set(`evo_${k}_${v}`, a);
+      }),
+    ),
     // 종류별 변형(fx_teum_<종류>_b·_c) — 같은 종류 무공도 무공마다 다르게
     ...Object.entries(FX_VARIANTS).flatMap(([k, vs]) =>
       vs.map(async (v) => {
@@ -357,6 +364,15 @@ const hashId = (id: string): number => {
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
   return h;
 };
+/** 극 이펙트 변형(fx_teum_evo_<종류>_b·_c) */
+export const EVO_VARIANTS = ['b', 'c'] as const;
+/** 극 무공이 쓰는 변형: 원래 무공 id로 a·b·c 중 하나(a = fx_teum_evo_<종류>) */
+export function evoVariant(wid: string | undefined): string | undefined {
+  const d = wid ? WEAPONS.get(wid) : undefined;
+  if (!d?.evolved) return undefined;
+  const v = ['a', 'b', 'c'][hashId(d.xFrom ?? d.id) % 3];
+  return v === 'a' ? undefined : v;
+}
 /** 무공 이펙트 변형(극은 따로 evo) */
 export function fxVariant(wid: string | undefined, kind: string): string | undefined {
   if (!wid || !FX_VARIANTS[kind]) return undefined;
@@ -402,7 +418,8 @@ function kindImg(art: Art, kind: string, color: string, at: { k?: number; ms?: n
     const n = at.k !== undefined ? Math.max(0, Math.min(own.meta.frames - 1, Math.floor(at.k * own.meta.frames))) : Math.floor((at.ms ?? 0) / (1000 / own.meta.fps)) % own.meta.frames;
     return own.images[n] ?? null;
   }
-  const a = (at.evo && art.kinds.get(`evo_${kind}`)) || (at.v && art.kinds.get(`${kind}_${at.v}`)) || art.kinds.get(kind);
+  const ev = at.evo ? evoVariant(at.wid) : undefined;
+  const a = (at.evo && ((ev && art.kinds.get(`evo_${kind}_${ev}`)) || art.kinds.get(`evo_${kind}`))) || (at.v && art.kinds.get(`${kind}_${at.v}`)) || art.kinds.get(kind);
   if (!a) return null;
   const n = at.k !== undefined ? Math.max(0, Math.min(a.meta.frames - 1, Math.floor(at.k * a.meta.frames))) : Math.floor((at.ms ?? 0) / (1000 / a.meta.fps)) % a.meta.frames;
   const img = a.images[n];

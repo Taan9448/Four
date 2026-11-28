@@ -1027,3 +1027,20 @@ describe('장터 수련 20종(2026-11-28)', () => {
     }
   });
 });
+
+describe('극 이펙트 변형(2026-11-28)', () => {
+  it('극 종류마다 변형 b·c 명세가 있고, 비전의 극은 전용 그림 명세가 있다', async () => {
+    const { EVO_KINDS, EVO_VARIANTS } = await import('../src/render');
+    for (const k of EVO_KINDS) for (const v of EVO_VARIANTS) expect(existsSync(`specs/assets/fx_teum_evo_${k}_${v}.yaml`), `${k}_${v}`).toBe(true);
+    for (const w of [...WEAPONS.values()].filter((x) => x.relic && !x.evolved)) expect(existsSync(`specs/assets/fx_teum_w_${w.id}_x.yaml`), w.id).toBe(true);
+  }, 120_000); // 그림 모듈 첫 불러오기가 느리다
+  it('자동 극은 a·b·c 변형을 고루 나눠 쓴다(같은 극은 늘 같은 변형)', async () => {
+    const { evoVariant } = await import('../src/render');
+    const autos = [...WEAPONS.values()].filter((w) => w.xFrom);
+    const n = { a: 0, b: 0, c: 0 } as Record<string, number>;
+    for (const w of autos) n[evoVariant(w.id) ?? 'a']++;
+    for (const v of ['a', 'b', 'c']) expect(n[v], v).toBeGreaterThan(autos.length / 6);
+    expect(evoVariant(autos[0].id)).toBe(evoVariant(autos[0].id));
+    expect(evoVariant([...WEAPONS.values()].find((w) => !w.evolved)!.id)).toBeUndefined();
+  });
+});
