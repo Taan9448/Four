@@ -1,0 +1,36 @@
+{
+  "id": "fx_teum_evo_heal_b",
+  "type": "fx",
+  "frameW": 160,
+  "frameH": 160,
+  "track": "pixel",
+  "pixelScale": 6.25,
+  "gridDetected": true,
+  "nativeSize": [
+    81,
+    82
+  ],
+  "fit": "pad",
+  "frames": 6,
+  "fps": 14,
+  "loop": false,
+  "anchor": [
+    0.5,
+    0.9
+  ],
+  "events": {
+    "impact": 2
+  },
+  "blend": "normal",
+  "facing": "right",
+  "fallbackLevel": 1,
+  "virtualFrames": 6,
+  "sourceHash": "5d8d01d42c77f02c",
+  "placeholder": false,
+  "resizedFrom": null,
+  "sourceSize": [
+    1536,
+    1024
+  ],
+  "gridPurity": 0.516
+}
