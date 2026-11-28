@@ -1572,19 +1572,30 @@ async function play(slot: Slot, fromCheckpoint = false, endless = false): Promis
         el('span', { class: 'rc-op' }, '+'),
         el('div', { class: `rc-part${r.plv ? ' have' : ''}` }, pic(r.passive), el('div', {}, el('b', {}, pName), el('small', {}, `${pw ? '무공(합쳐짐)' : '심법'}${r.plv ? ` Lv.${r.plv} ✓` : ''}`))),
         el('span', { class: 'rc-op' }, '→'),
-        el('div', { class: 'rc-part into' }, pic(r.into), el('div', {}, el('b', {}, `★ ${x.name}`, x.xTier && x.xTier !== '비전' ? el('span', { class: `grade g-${x.xTier}`, title: `${x.xTier}급 무공의 극 — 약할수록 크게 오른다` }, `${x.xTier}→극`) : ''), el('small', {}, x.desc.replace(/^(각성|극) — [^.]*\.\s*/, '').replace(/^[^.]*심법(\(상자\))?\.\s*/, '')))),
+        el('div', { class: 'rc-part into' }, pic(r.into), el('div', {}, el('b', {}, `★ ${x.name}`), el('small', {}, x.desc.replace(/^(각성|극) — [^.]*\.\s*/, '').replace(/^[^.]*심법(\(상자\))?\.\s*/, '')))),
         status ? el('span', { class: 'rc-status' }, status) : '',
       );
     };
-    // 무공마다 극이 있어(2026-11-28) 조합이 많다 — 손으로 맞춘 각성 먼저, 노려 볼 조합·어려운 조합은 몇 개만
+    // 2026-11-28 사용자 「생략 없이 다 나오게」 · 「고를 때 열면 지금 나온 기술로 할 수 있는 조합을 맨 위에」
     const auto = (r: (typeof rows)[number]) => (WEAPONS.get(r.into)?.xFrom ? 1 : 0);
     const by = (g: typeof rows) => [...g].sort((a, b) => auto(a) - auto(b));
-    const groups: [string, typeof rows, number][] = [
-      ['진행 중', by(rows.filter((r) => r.open && r.state !== 'done' && r.state !== 'none')), 99],
-      ['노려 볼 수 있는 조합', by(rows.filter((r) => r.open && r.state === 'none')), 16],
-      ['각성함', rows.filter((r) => r.state === 'done'), 99],
-      ['이 판에서는 어려운 조합', by(rows.filter((r) => !r.open)), 8],
+    const offered = new Set((s.pending ?? []).filter((c) => c.kind === 'weapon' || c.kind === 'passive').map((c) => c.id));
+    const onOffer = (r: (typeof rows)[number]) => r.state !== 'done' && (offered.has(r.weapon) || offered.has(r.passive));
+    const rest = rows.filter((r) => !onOffer(r));
+    const groups: [string, typeof rows][] = [
+      ['지금 고를 수 있는 기술로', by(rows.filter(onOffer))],
+      ['진행 중', by(rest.filter((r) => r.open && r.state !== 'done' && r.state !== 'none'))],
+      ['노려 볼 수 있는 조합', by(rest.filter((r) => r.open && r.state === 'none'))],
+      ['각성함', rest.filter((r) => r.state === 'done')],
+      ['이 판에서는 어려운 조합', by(rest.filter((r) => !r.open))],
     ];
+    const offerRow = (r: (typeof rows)[number]) => {
+      const n = row(r);
+      n.classList.add('offer');
+      const which = [offered.has(r.weapon) ? WEAPONS.get(r.weapon)?.name : '', offered.has(r.passive) ? partnerName(r.passive) : ''].filter(Boolean).join(' · ');
+      n.prepend(el('div', { class: 'rc-offer' }, `지금 선택지: ${which}`));
+      return n;
+    };
     overlay.replaceChildren(
       el(
         'div',
@@ -1594,7 +1605,10 @@ async function play(slot: Slot, fromCheckpoint = false, endless = false): Promis
         el(
           'div',
           { class: 'rc-list' },
-          ...groups.filter(([, g]) => g.length).flatMap(([name, g, max]) => [el('h4', {}, `${name} ${g.length}`), ...g.slice(0, max).map(row), g.length > max ? el('p', { class: 'muted rc-more' }, `… 외 ${g.length - max}개`) : '']),
+          ...groups.filter(([, g]) => g.length).flatMap(([name, g]) => {
+            const top = name === groups[0][0];
+            return [el('h4', { class: top ? 'rc-offer-head' : '' }, `${name} ${g.length}`), ...g.map(top ? offerRow : row)];
+          }),
           rows.length ? '' : el('p', { class: 'muted' }, '이 인물이 각성할 수 있는 무공이 없다.'),
         ),
         el('div', { class: 'menu-row' }, btn(matchMedia('(pointer: coarse)').matches ? '돌아가기' : `돌아가기 (${keyLabel(km.recipes[0])})`, 'btn primary', closeRecipes)),
