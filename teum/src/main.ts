@@ -1,7 +1,7 @@
 // 「틈」 화면 흐름(2026-11-18 2차, GAME_DESIGN 1절): 들어가기(게스트) → 메인(불러오기·저장·스토리·무한) → 장 카드 → 판 → 장 끝(자동 저장).
 // 입력: WASD·방향키 / 휴대폰은 왼쪽을 끌어 가상 막대, 오른쪽 아래 보법·천외귀운 단추. ESC 멈춤.
 import './style.css';
-import { frameUrl } from '../../src/render/assets';
+import { frameUrl, spriteMeta } from '../../src/render/assets';
 import { currentTraining, gainXp } from '../../gyeol/src/training';
 import progressRaw from '../../gyeol/data/progress.json';
 import { applyVariant, banish, spawnFoe, CHAPTER_LENGTH, createEndless, practiceSlam, carryOf, choose, createChapter, dashCooldown, DT, elementCounts, FOES, freshCarry, HEROES, ITEMS, LOCKABLE, partnersOf, evolveTable, slotWeapons, isSetElem, elemName, hasPartner, partnerName, gemTierOf, type FoeDef, type ResistKey, PASSIVES, rarityOf, reroll, RULES, skip as skipChoice, STORY, step, trainingXp, WEAPONS, type Carry, type Choice, type Input, type State } from './sim';
@@ -1008,33 +1008,112 @@ export function outfitPrefix(sv: SaveData, heroId: string): string | null {
   const prefix = o.sprite ?? `skin_${o.id}_${heroId}`;
   return realArt(`${prefix}_idle`) ? prefix : null;
 }
+/** 받침이 있으면 「이」, 없으면 「가」 */
+const josaIga = (word: string): string => {
+  const c = word.charCodeAt(word.length - 1) - 0xac00;
+  return c >= 0 && c <= 11171 && c % 28 !== 0 ? '이' : '가';
+};
 function wardrobePopup(): void {
+  // 2026-11-28 사용자 「옷장 팝업 디자인이 별로 — 전체 UI/UX 수정」: 왼쪽 큰 무대(대기·걷기 움직임 · 옷 설명 · 입기) + 오른쪽 인물 탭 · 옷 카드
   const sv = loadSave();
   let cur = HEROES[0].id;
-  const body = el('div', { class: 'wardrobe' });
+  let pick = sv.outfits[cur] ?? '';
+  let mode: 'idle' | 'walk' = 'idle';
+  const body = el('div', { class: 'wardrobe2' });
+  const meta = (id: string) => spriteMeta(id);
+  const optionsOf = (heroId: string) => {
+    const hero = HEROES.find((h) => h.id === heroId)!;
+    const base = { id: '', name: '기본 옷', text: '「틈」에서 입는 평소 차림.', prefix: hero.sprite };
+    const rest = OUTFITS.filter((o) => o.id !== 'base' && (!o.chars || o.chars.includes(heroId)))
+      .map((o) => ({ id: o.id, name: o.name, text: (o as { text?: string }).text ?? '', prefix: o.sprite ?? `skin_${o.id}_${heroId}` }))
+      .filter((o) => realArt(`${o.prefix}_idle`));
+    return [base, ...rest];
+  };
+  let timer = 0;
   const render = () => {
-    const tabs = el('div', { class: 'row-pick' }, ...HEROES.map((h) => btn(h.name, `chip${cur === h.id ? ' on' : ''}`, () => ((cur = h.id), render()))));
     const hero = HEROES.find((h) => h.id === cur)!;
-    const options = [{ id: '', name: '기본', prefix: hero.sprite }, ...OUTFITS.filter((o) => o.id !== 'base' && (!o.chars || o.chars.includes(cur))).map((o) => ({ id: o.id, name: o.name, prefix: o.sprite ?? `skin_${o.id}_${cur}` }))].filter((o) => realArt(`${o.prefix}_idle`) || !o.id);
-    const grid = el(
+    const opts = optionsOf(cur);
+    const worn = sv.outfits[cur] ?? '';
+    const sel = opts.find((o) => o.id === pick) ?? opts[0];
+    const walkId = `${sel.prefix}_walk`;
+    const hasWalk = !!realArt(walkId);
+    if (!hasWalk) mode = 'idle';
+    // 인물 탭: 얼굴 + 이름 + 입은 옷
+    const tabs = el(
       'div',
-      { class: 'grid' },
-      ...options.map((o) => {
-        const img = frameUrl(`${o.prefix}_idle`, 1);
-        return btn([img ? el('img', { src: img, alt: '' }) : '', el('b', {}, o.name)], `entry pick${(sv.outfits[cur] ?? '') === o.id ? ' on' : ''}`, () => {
-          if (o.id) sv.outfits[cur] = o.id;
-          else delete sv.outfits[cur];
-          writeSave(sv);
-          render();
-        });
+      { class: 'wd-heroes', role: 'tablist' },
+      ...HEROES.map((h) => {
+        const pic = heroPic(h, 'square');
+        const on = OUTFITS.find((o) => o.id === sv.outfits[h.id]);
+        return btn(
+          [pic ? el('img', { class: 'wd-face', src: pic.src, alt: '', style: `object-fit:${pic.fit}` }) : el('span', { class: 'wd-face ph' }, h.name[0]), el('span', { class: 'wd-hname' }, el('b', {}, h.name), el('small', {}, on ? on.name : '기본 옷'))],
+          `wd-hero${cur === h.id ? ' on' : ''}`,
+          () => {
+            cur = h.id;
+            pick = sv.outfits[cur] ?? '';
+            render();
+          },
+          { role: 'tab', 'aria-selected': String(cur === h.id) },
+        );
       }),
     );
-    body.replaceChildren(tabs, el('p', { class: 'note' }, '「천외귀환」·「결」에서 쓰는 옷 그림을 그대로 입는다. 걷기 그림이 없는 옷은 대기 그림으로 걷는다.'), grid);
+    // 무대: 고른 옷이 숨 쉬고 걷는다
+    const img = el('img', { class: 'wd-sprite', alt: sel.name }) as HTMLImageElement;
+    const animId = mode === 'walk' ? walkId : `${sel.prefix}_idle`;
+    const m = meta(animId);
+    const frames = m?.frames ?? 1;
+    let f = 1;
+    img.src = frameUrl(animId, 1) ?? '';
+    clearInterval(timer);
+    timer = window.setInterval(() => {
+      if (!img.isConnected) return clearInterval(timer);
+      f = (f % frames) + 1;
+      img.src = frameUrl(animId, f) ?? img.src;
+    }, 1000 / Math.max(4, Math.min(12, m?.fps ?? 8)));
+    const isWorn = worn === sel.id;
+    const stage = el(
+      'div',
+      { class: 'wd-stage' },
+      el('div', { class: 'wd-floor' }, img),
+      el(
+        'div',
+        { class: 'wd-modes' },
+        btn('서 있기', `seg-b${mode === 'idle' ? ' on' : ''}`, () => ((mode = 'idle'), render())),
+        btn('걷기', `seg-b${mode === 'walk' ? ' on' : ''}`, () => ((mode = 'walk'), render()), hasWalk ? {} : { disabled: '', title: '이 옷의 「틈」 걷기 그림이 아직 없다' }),
+      ),
+      el('h4', { class: 'wd-name' }, sel.name),
+      el('p', { class: 'wd-text' }, sel.text || ' '),
+      el('p', { class: 'wd-walk' }, hasWalk ? '「틈」 걷기 그림 있음' : '걷기 그림이 오기 전에는 서 있는 그림으로 걷는다'),
+      isWorn
+        ? el('div', { class: 'wd-worn' }, `✓ ${hero.name}${josaIga(hero.name)} 입고 있다`)
+        : btn(`${hero.name}에게 입히기`, 'btn primary wd-wear', () => {
+            if (sel.id) sv.outfits[cur] = sel.id;
+            else delete sv.outfits[cur];
+            writeSave(sv);
+            sfx('gem');
+            render();
+          }),
+    );
+    // 옷 카드
+    const grid = el(
+      'div',
+      { class: 'wd-grid' },
+      ...opts.map((o) =>
+        btn(
+          [el('span', { class: 'wd-thumb' }, el('img', { src: frameUrl(`${o.prefix}_idle`, 1) ?? '', alt: '' })), el('b', {}, o.name), worn === o.id ? el('i', { class: 'wd-badge' }, '입는 중') : ''],
+          `wd-card${sel.id === o.id ? ' sel' : ''}${worn === o.id ? ' worn' : ''}`,
+          () => ((pick = o.id), render()),
+          { 'aria-pressed': String(sel.id === o.id) },
+        ),
+      ),
+    );
+    body.replaceChildren(tabs, el('div', { class: 'wd-main' }, stage, el('div', { class: 'wd-side' }, el('p', { class: 'wd-count' }, `${hero.name}의 옷 ${opts.length}벌 — 「천외귀환」·「결」의 옷을 그대로 입는다`), grid)));
   };
   render();
   const { root } = modal('옷장');
-  root.querySelector('.modal-box')!.classList.add('wide');
-  root.querySelector('.modal-box')!.insertBefore(body, root.querySelector('.modal-close'));
+  const box = root.querySelector('.modal-box')!;
+  box.classList.add('wide', 'wardrobe-box');
+  box.insertBefore(body, root.querySelector('.modal-close'));
 }
 
 function optionsPopup(onClose?: () => void): void {

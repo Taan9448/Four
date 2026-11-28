@@ -945,7 +945,7 @@ describe('줍는 것 기본 동작', () => {
   });
 });
 
-// ── 2026-11-28 사용자: 모든 무기 극 · 시작 무기 극 · C/D급 극 역전 · 4대 천왕(구역 보스) 무기 10강 → 11강 극 ──
+// ── 2026-11-28 사용자: 모든 무기 극 · 시작 무기 극 · C/D급 극 역전 · 4대 천왕(구역 보스) 무기 강화 3번 + 극 ──
 describe('극 체계(2026-11-28)', () => {
   const power = (id: string) => {
     const t = WEAPONS.get(id)!.levels.at(-1)!;
@@ -985,22 +985,41 @@ describe('극 체계(2026-11-28)', () => {
       }
     }
   });
-  it('비전은 레벨 10까지, 구역 보스를 다시 쓰러뜨릴 때만 오르고(레벨업에 안 나온다) — 10에서 한 번 더면 극', () => {
+  it('비전은 강화 3번(Lv.4까지), 구역 보스를 다시 쓰러뜨릴 때만 오르고(레벨업에 안 나온다) — 그 뒤 한 번 더면 극(2026-11-28)', () => {
     const s = createEndless('relic-x', 'elia');
     const z = s.areas[0];
     const fake = { area: 0, x: z.x, y: z.y } as unknown as Parameters<typeof sim.areaBossDown>[1];
     const id = z.def.relic;
-    expect(WEAPONS.get(id)!.levels.length).toBe(10);
+    expect(WEAPONS.get(id)!.levels.length).toBe(4);
     sim.areaBossDown(s, fake);
     expect(s.weapons.find((w) => w.id === id)?.lv).toBe(1);
     expect(choicePool(s).some((c) => c.id === id)).toBe(false);
-    for (let k = 2; k <= 10; k++) sim.areaBossDown(s, fake);
-    expect(s.weapons.find((w) => w.id === id)?.lv).toBe(10);
+    for (let k = 2; k <= 4; k++) sim.areaBossDown(s, fake);
+    expect(s.weapons.find((w) => w.id === id)?.lv).toBe(4);
     sim.areaBossDown(s, fake);
     const x = s.weapons.find((w) => w.id === `${id}_x`);
     expect(x).toBeTruthy();
     expect(isRelic(x!.id)).toBe(true);
-    expect(WEAPONS.get(x!.id)!.levels[0].damage).toBeGreaterThan(WEAPONS.get(id)!.levels[9].damage * 2);
+    expect(WEAPONS.get(x!.id)!.levels[0].damage).toBeGreaterThan(WEAPONS.get(id)!.levels[3].damage * 2);
+  });
+  it('사천왕(구역 보스)은 다시 깨어날 때마다 체력·공격력 ×2·×3·×4 … (무한 모드)', () => {
+    const s = createEndless('zb-scale', 'haun');
+    const z = s.areas[0];
+    const fake = { area: 0, x: z.x, y: z.y } as unknown as Parameters<typeof sim.areaBossDown>[1];
+    const hp: number[] = [];
+    const dmg: number[] = [];
+    for (let k = 0; k < 3; k++) {
+      z.cleared = false;
+      z.boss = null;
+      sim.__wakeAreaBoss(s, 0);
+      hp.push(z.boss!.maxHp);
+      dmg.push(z.boss!.damage);
+      s.foes = s.foes.filter((f) => f !== z.boss);
+      sim.areaBossDown(s, fake);
+    }
+    expect(hp[1] / hp[0]).toBeCloseTo(2, 1);
+    expect(hp[2] / hp[0]).toBeCloseTo(3, 1);
+    expect(dmg[2] / dmg[0]).toBeCloseTo(3, 1);
   });
 });
 

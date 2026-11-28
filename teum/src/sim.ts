@@ -327,6 +327,9 @@ export const RULES = rulesRaw as unknown as {
     /** 상인·수련소가 파는 다른 문파 무공 값 배율 */
     foreignPrice: number;
     chests: number;
+    /** 판 곳곳에 상자가 새로 놓이는 간격(초) · 정예가 상자를 떨굴 확률(2026-11-28) */
+    chestEvery: number;
+    eliteChest: number;
     secrets: { steles: number; altars: number; merchants: number };
     dojoPrices: { buy: number; buyPerMin: number; up: number; upPerLv: number; sell: number };
   };
@@ -484,7 +487,7 @@ export const AREAS = areasRaw as unknown as {
   minions: number;
   ambush: { story: Range; endless: Range; perChapter: number };
   leash: { regen: number; speed: number; margin: number };
-  boss: { hpPerChapter: number; endlessHpPerMin: number; dmgPerChapter: number; respawn: number; gold: Range };
+  boss: { hpPerChapter: number; endlessHpPerMin: number; dmgPerChapter: number; respawn: number; gold: Range; killStep: { hp: number; damage: number } };
   relicSlots: number;
   reward: { xp: number };
   zones: AreaDef[];
@@ -511,6 +514,8 @@ export interface AreaSite {
   boss: Foe | null;
   cleared: boolean;
   respawnAt: number;
+  /** 이 구역 보스를 쓰러뜨린 횟수(무한 모드 — 다시 깨어날수록 ×2·×3·×4 …) */
+  kills?: number;
   nextAura: number;
 }
 /** 맵 이벤트 하나(안개 속 자리) */
@@ -554,10 +559,10 @@ function xLevel(kind: string, top: WeaponLevel, m: { damage: number; cooldown: n
   };
 }
 /**
- * 극 자동 생성(2026-11-28 사용자 "모든 무기가 극으로 · 시작 무기도 극 · C/D급은 약하지만 극이 되면 강해지는 메커니즘 · 4대 천왕 무기 10강 → 11강 극"):
+ * 극 자동 생성(2026-11-28 사용자 "모든 무기가 극으로 · 시작 무기도 극 · C/D급은 약하지만 극이 되면 강해지는 메커니즘 · 4대 천왕 무기 10강 → 11강 극" → 같은 날 「강화 3번 + 극 1번」):
  * ① 정해 둔 각성이 없는 무공(손으로 맞춘 것 · 카드 · 인물 시작 무공)에 「<이름> · 극」을 만들어 evolve를 단다 — 짝은 종류별 심법(rules.json evolveAuto.with).
  *    바탕 힘 순위로 등급(C·B·A·S)을 매겨 약할수록 배율이 크고, 기준 힘(ref)의 floor배 이상 · cap배 이하로 피해를 맞춘다 — 약할수록 바닥이 높아 극에서는 C급이 S급과 맞먹는다.
- * ② 비전(구역 보스 무공)은 레벨 10까지 늘리고(6~10 step), 「<이름> · 극」(relic.x)을 만든다 — 비전은 구역 보스를 다시 쓰러뜨릴 때만 오르고, 10에서 한 번 더면 극.
+ * ② 비전(구역 보스 무공)은 relic.levels(4)에 맞추고, 「<이름> · 극」(relic.x)을 만든다 — 비전은 구역 보스를 다시 쓰러뜨릴 때만 오르고, 끝 레벨에서 한 번 더면 극.
  */
 function autoEvolve(): void {
   const EA = RULES.evolveAuto;
@@ -582,6 +587,8 @@ function autoEvolve(): void {
   }
   const R = EA.relic;
   for (const w of [...WEAPONS.values()].filter((d) => d.relic && !d.evolved)) {
+    // 기본 레벨이 더 많으면 처음·끝을 남기고 고르게 골라 줄인다(5 → 4: 1·2·4·5)
+    if (w.levels.length > R.levels) w.levels = Array.from({ length: R.levels }, (_, i) => w.levels[Math.round((i * (w.levels.length - 1)) / (R.levels - 1))]);
     while (w.levels.length < R.levels) {
       const t = w.levels[w.levels.length - 1];
       const n = w.levels.length + 1;
@@ -1363,12 +1370,16 @@ function wakeAreaBoss(s: State, ai: number): void {
   if (!f) return;
   const B = AREAS.boss;
   const k = s.mode === 'endless' ? 1 + B.endlessHpPerMin * (s.t / 60) + s.stage * 0.25 : 1 + B.hpPerChapter * s.chapterIndex;
-  f.hp = f.maxHp = Math.round(f.maxHp * k);
-  f.damage *= 1 + B.dmgPerChapter * (s.mode === 'endless' ? s.stage : s.chapterIndex);
+  const kills = z.kills ?? 0;
+  f.hp = f.maxHp = Math.round(f.maxHp * k * (1 + kills * B.killStep.hp));
+  f.damage *= (1 + B.dmgPerChapter * (s.mode === 'endless' ? s.stage : s.chapterIndex)) * (1 + kills * B.killStep.damage);
   f.area = ai;
   z.boss = f;
   s.events.push({ type: 'area', id: z.def.id, name: f.def.name, line: `${z.def.name}의 주인이 깨어났다 — 쓰러뜨리면 비전 「${WEAPONS.get(z.def.relic)?.name ?? ''}」`, color: z.def.color, boss: true });
 }
+
+/** 테스트용: 구역 보스 깨우기 */
+export const __wakeAreaBoss = (s: State, ai: number): void => wakeAreaBoss(s, ai);
 
 /** 구역에 들어섰다: 이름 띠 · 첫 입장이면 매복 + 보스 */
 function enterArea(s: State, ai: number): void {
@@ -1397,10 +1408,11 @@ export function areaBossDown(s: State, f: Foe): void {
   if (!z) return;
   z.boss = null;
   z.cleared = true;
+  z.kills = (z.kills ?? 0) + 1;
   if (s.mode === 'endless') z.respawnAt = s.t + AREAS.boss.respawn;
   const id = z.def.relic;
   const d = WEAPONS.get(id);
-  // 비전은 구역 보스를 다시 쓰러뜨릴 때만 오른다(무한 모드, 레벨 10까지) — 10에서 한 번 더면 「극」(2026-11-28)
+  // 비전은 구역 보스를 다시 쓰러뜨릴 때만 오른다(무한 모드, Lv.4까지 = 강화 3번) — 그 뒤 한 번 더면 「극」(2026-11-28)
   const own = s.weapons.find((w) => w.id === id || w.id === `${id}_x`);
   let text: string;
   if (own && own.id !== id) {
@@ -1992,7 +2004,7 @@ function killFoe(s: State, f: Foe): void {
     // 금빛 그림자: 금괴 셋 + 상자
     for (let i = 0; i < 3; i++) s.items.push({ x: f.x + (i - 1) * 26, y: f.y + 14, kind: 'gold_bar' });
     s.items.push({ x: f.x, y: f.y - 18, kind: 'chest' });
-  } else if (rank || f.elite) s.items.push({ x: f.x, y: f.y, kind: 'chest' });
+  } else if ((rank || f.elite) && (s.mode !== 'endless' || rank === 'boss' || s.rng.next() < RULES.endless.eliteChest)) s.items.push({ x: f.x, y: f.y, kind: 'chest' });
   else {
     const r = s.rng.next();
     let acc = 0;
@@ -2490,7 +2502,8 @@ function runTimeline(s: State): void {
   }
   // 판 곳곳의 보물상자
   if (s.t >= s.chestAt) {
-    s.chestAt = s.t + STORY.timeline.chests.every;
+    // 무한 모드는 따로(2026-11-28 「15분에 극 10개 + 비전 4개 — 상자를 줄여 25분쯤 다 만들게」)
+    s.chestAt = s.t + (s.mode === 'endless' ? RULES.endless.chestEvery : STORY.timeline.chests.every);
     const pt = spawnPoint(s, false, STORY.timeline.chests.min, STORY.timeline.chests.max);
     if (pt) {
       s.items.push({ x: pt[0], y: pt[1], kind: 'chest' });
