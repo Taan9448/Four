@@ -1,0 +1,19 @@
+Create ONE PNG pixel-art sprite sheet.
+Canvas: 1536x1024 px. Grid: 3 columns x 2 rows.
+Each cell is exactly 512x512 px. Read cells left-to-right, top-to-bottom; cell numbers start at 1.
+PIXEL GRID: Every cell is a 128x128 pixel-art sprite scaled up exactly 4x. Draw ONLY with solid square blocks of exactly 4x4 px aligned to a 4 px grid that starts at the cell's top-left corner. No anti-aliasing, no blur, no gradients, no soft edges, no half-blocks, no detail smaller than one block. Every block in the whole image must be the SAME size on ONE straight grid.
+Background: flat solid black #000000 in every cell.
+Subject: a glowing visual effect only; no character, no ground, no background elements.
+Containment: the whole effect stays inside the central 80% of every cell, including its biggest burst. Waves, beams, pillars, mist and flames taper off or break into a few scattered blocks before the cell margin; draw the effect smaller rather than let any part touch or be cut by the cell edge. No straight cut edges.
+Style: crisp pixel-art visual effect of pure light on black, COLORLESS: only white and cool light-to-mid greys (no hue at all, no blue, no gold, no red), because the game tints it to each skill's own color; a pure white core, then 2-3 stepped grey bands outward that get darker toward the edge, clean stepped edges, a few single-block sparks, no smoke, no gradients, no blur, no anti-aliasing.
+Palette: use at most 12 colors per cell, only from this list: #ffffff, #f1efe6, #c2c6d1, #8a90a3, #5d6478, #3d4459, #2b2b3a.
+Frames:
+Cell 1: GRAND evolved version: seen from directly above: a small bright white burst in the exact center, a thin ring around it at 15% of the cell width — but bigger, brighter and more ornate: a starburst of long radiating spikes with a ring at their tips. keep exactly the same layout, anchor point, size in the cell and timing as fx_teum_nova (the hero/target point in the same place), only the shape changes
+Cell 2: GRAND evolved version: impact: a thick bright ring of light at 35% of the cell width, white inner edge, jagged short spikes on its outer edge, a soft flash inside — but bigger, brighter and more ornate: a starburst of long radiating spikes with a ring at their tips
+Cell 3: GRAND evolved version: the ring at 55% of the cell width, thinner, a second faint ring inside it, single-block sparks on the ring — but bigger, brighter and more ornate: a starburst of long radiating spikes with a ring at their tips
+Cell 4: GRAND evolved version: the ring at 70% of the cell width, thin and broken into stepped arcs — but bigger, brighter and more ornate: a starburst of long radiating spikes with a ring at their tips
+Cell 5: GRAND evolved version: the ring at 78% of the cell width, broken into a few faint arcs — but bigger, brighter and more ornate: a starburst of long radiating spikes with a ring at their tips
+Cell 6: GRAND evolved version: a few faint sparks on a large circle near 80% of the cell width — but bigger, brighter and more ornate: a starburst of long radiating spikes with a ring at their tips
+Rules: no grid lines, no borders, no text, no numbers, no labels, no watermark.
+Nothing crosses a cell boundary; keep at least 10 sprite pixels of empty space inside every cell edge.
+Fix: Variant C must be a LONG-SPIKED STARBURST WITH A SMALL HOLLOW RING AT THE TIP OF EACH LONG RAY, visibly different from reference A's continuous circular rune border. Draw 6-8 long thin radial white spikes from a central flash, with small closed circular loops attached to their OUTER ENDS; no dominant continuous big circular border. Frame2 is impact, frame1 tiny charge, frames3-6 rays/loop-tips fragment and fade. Same central anchor/source cell center256,256 and outer size about380-400sourcepx as reference nova. Strict4x4sourcepixel blocks on one aligned grid. White and grey ONLY, pure black, no readable text, all spikes and tip-rings end inside own cell.
