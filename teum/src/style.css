@@ -948,3 +948,58 @@ button.entry.unseen { cursor: default; }
 .rc-list h4.rc-offer-head { color: #ffe6a8; }
 .rc-row.offer { border-color: rgba(255, 210, 122, 0.55); background: rgba(255, 210, 122, 0.08); }
 .rc-offer { grid-column: 1 / -1; justify-self: start; font-size: 11px; font-weight: 700; color: #241a08; background: var(--gold); border-radius: 999px; padding: 1px 9px; }
+
+/* ── 옷장(2026-11-28 전면 개편): 인물 탭 · 왼쪽 무대 · 오른쪽 옷 카드 ── */
+.modal-box.wardrobe-box { width: min(1000px, 96vw); height: min(640px, 90vh); max-height: none; display: flex; flex-direction: column; overflow: hidden; }
+.wardrobe-box > h3, .wardrobe-box > .modal-close { flex: none; }
+.wardrobe-box > .modal-close { align-self: flex-end; }
+.wardrobe2 { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.wd-heroes { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.wd-hero { display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03); color: var(--paper); cursor: pointer; text-align: left; transition: border-color 0.15s, background 0.15s, transform 0.15s; min-width: 0; }
+.wd-hero:hover { border-color: var(--line-hi); transform: translateY(-1px); }
+.wd-hero.on { border-color: var(--gold); background: linear-gradient(180deg, rgba(255, 210, 122, 0.16), rgba(255, 210, 122, 0.04)); box-shadow: 0 0 0 1px rgba(255, 210, 122, 0.35) inset; }
+.wd-face { width: 44px; height: 44px; flex: none; border-radius: 10px; object-position: top; background: #2a2622; border: 1px solid rgba(243, 234, 216, 0.2); }
+.wd-face.ph { display: grid; place-items: center; font: 400 20px 'Song Myung', serif; }
+.wd-hname { display: flex; flex-direction: column; min-width: 0; }
+.wd-hname b { font: 400 16px 'Song Myung', serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wd-hname small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wd-hero.on .wd-hname small { color: var(--gold); }
+.wd-main { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 14px; }
+.wd-stage { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: radial-gradient(ellipse at 50% 38%, rgba(255, 210, 122, 0.16), rgba(0, 0, 0, 0) 62%), linear-gradient(180deg, rgba(40, 30, 24, 0.9), rgba(14, 10, 10, 0.95)); min-height: 0; overflow-y: auto; }
+.wd-floor { position: relative; width: 100%; flex: none; height: 230px; display: grid; place-items: end center; }
+.wd-floor::after { content: ''; position: absolute; bottom: 6px; left: 50%; width: 150px; height: 26px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 210, 122, 0.28), rgba(255, 210, 122, 0) 70%); box-shadow: 0 0 0 1px rgba(255, 210, 122, 0.18); z-index: 0; }
+.wd-sprite { position: relative; z-index: 1; height: 220px; width: auto; image-rendering: pixelated; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6)); }
+.wd-modes { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(0, 0, 0, 0.4); border: 1px solid var(--line); }
+.wd-modes .seg-b[disabled] { opacity: 0.4; cursor: not-allowed; }
+.wd-name { margin: 4px 0 0; font: 400 24px 'Song Myung', serif; color: var(--gold); letter-spacing: 0.06em; }
+.wd-text { margin: 0; font-size: 13px; color: var(--paper); text-align: center; line-height: 1.5; min-height: 1.5em; }
+.wd-walk { margin: 0; font-size: 11px; color: var(--muted); }
+.wd-worn { margin-top: 4px; padding: 8px 16px; border-radius: 999px; background: rgba(159, 240, 184, 0.12); border: 1px solid rgba(159, 240, 184, 0.45); color: #9ff0b8; font-weight: 700; font-size: 13px; }
+.wd-wear { margin-top: 4px; min-width: 200px; }
+.wd-side { min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.wd-count { flex: none; margin: 0; font-size: 12px; color: var(--muted); }
+.wd-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; align-content: start; padding: 2px 4px 2px 2px; }
+.wd-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px 10px; border-radius: 12px; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01)); color: var(--paper); cursor: pointer; transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s; }
+.wd-card:hover { border-color: var(--line-hi); transform: translateY(-2px); }
+.wd-card.sel { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255, 210, 122, 0.35), 0 8px 18px rgba(0, 0, 0, 0.45); }
+.wd-thumb { width: 100%; height: 104px; display: grid; place-items: end center; border-radius: 8px; background: radial-gradient(ellipse at 50% 85%, rgba(255, 210, 122, 0.14), rgba(0, 0, 0, 0) 60%), rgba(0, 0, 0, 0.25); overflow: hidden; }
+.wd-thumb img { height: 100px; width: auto; image-rendering: pixelated; }
+.wd-card b { font: 400 14px 'Song Myung', serif; text-align: center; line-height: 1.25; word-break: keep-all; }
+.wd-badge { position: absolute; top: 6px; right: 6px; font-style: normal; font-size: 10px; font-weight: 800; padding: 1px 7px; border-radius: 999px; color: #10261a; background: #9ff0b8; }
+.wd-card.worn { border-color: rgba(159, 240, 184, 0.55); }
+@media (max-width: 720px) {
+  .modal-box.wardrobe-box { height: 92vh; }
+  .wd-heroes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .wd-face { width: 34px; height: 34px; }
+  .wd-main { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .wd-stage { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; justify-items: start; padding: 8px 10px; gap: 4px 12px; overflow: visible; }
+  .wd-floor { grid-row: 1 / span 6; height: 132px; width: 104px; }
+  .wd-floor::after { width: 86px; height: 16px; }
+  .wd-sprite { height: 126px; }
+  .wd-name { font-size: 18px; margin: 0; }
+  .wd-text { font-size: 12px; text-align: left; }
+  .wd-wear, .wd-worn { margin-top: 2px; min-width: 0; width: 100%; text-align: center; }
+  .wd-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .wd-thumb { height: 74px; }
+  .wd-thumb img { height: 70px; }
+}
