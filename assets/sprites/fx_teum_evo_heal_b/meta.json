@@ -4,11 +4,11 @@
   "frameW": 160,
   "frameH": 160,
   "track": "pixel",
-  "pixelScale": 6.25,
-  "gridDetected": true,
+  "pixelScale": 4,
+  "gridDetected": false,
   "nativeSize": [
-    81,
-    82
+    128,
+    128
   ],
   "fit": "pad",
   "frames": 6,
@@ -25,12 +25,12 @@
   "facing": "right",
   "fallbackLevel": 1,
   "virtualFrames": 6,
-  "sourceHash": "5d8d01d42c77f02c",
+  "sourceHash": "01dda5255257328b",
   "placeholder": false,
   "resizedFrom": null,
   "sourceSize": [
     1536,
     1024
   ],
-  "gridPurity": 0.516
+  "gridPurity": 0.698
 }
