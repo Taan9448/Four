@@ -6,6 +6,7 @@
    "name": "결 따라 베기",
    "owner": "haun",
    "kind": "slash",
+   "form": "arc",
    "desc": "바라보는 쪽을 결대로 벤다. Lv.3부터 뒤로도.",
    "color": "#cfe6ff",
    "levels": [
@@ -66,6 +67,7 @@
    "name": "낙운무흔",
    "owner": "haun",
    "kind": "orbit",
+   "form": "ring",
    "desc": "구름 띠가 둘레를 돌며 닿는 것을 친다.",
    "color": "#a8d8ff",
    "levels": [
@@ -122,6 +124,7 @@
    "name": "벽운단하",
    "owner": "haun",
    "kind": "wave",
+   "form": "line",
    "desc": "구름을 쪼개는 검기가 길게 뻗는다.",
    "color": "#4fb4ff",
    "levels": [
@@ -181,6 +184,7 @@
    "name": "청운출수",
    "owner": "haun",
    "kind": "nova",
+   "form": "burst",
    "desc": "둘레로 결의 고리가 퍼진다.",
    "color": "#7fd6c8",
    "levels": [
@@ -236,6 +240,7 @@
    "name": "운해귀종",
    "owner": "haun",
    "kind": "aura",
+   "form": "field",
    "desc": "몸 둘레 구름바다에 닿은 것을 늘 깎는다.",
    "color": "#ffd27a",
    "levels": [
@@ -291,6 +296,7 @@
    "name": "천외귀운의 검",
    "owner": "haun",
    "kind": "wave",
+   "form": "star",
    "desc": "각성 — 벽운단하 + 청운호흡. 위에서 들어오는 힘을 돌려 네 갈래로 벤다.",
    "color": "#e8f4ff",
    "levels": [
@@ -312,7 +318,8 @@
    "name": "청운십팔식 연환",
    "owner": "haun",
    "kind": "slash",
-   "desc": "각성 — 결 따라 베기 + 결 읽기. 네 방향을 쉬지 않고 벤다.",
+   "form": "combo",
+   "desc": "각성 — 결 따라 베기 + 결 읽기. 좌우로 쉬지 않고 이어 벤다(네 방향).",
    "color": "#ffffff",
    "levels": [
     {
@@ -333,7 +340,8 @@
    "name": "기사의 일격",
    "owner": "kyle",
    "kind": "slash",
-   "desc": "방패 뒤에서 넓게 벤다. 크게 밀어낸다.",
+   "form": "thrust",
+   "desc": "방패 뒤에서 길게 찔러 한 줄을 꿰뚫는다. 크게 밀어낸다.",
    "color": "#ffe08a",
    "levels": [
     {
@@ -389,7 +397,8 @@
    "name": "방패 돌진",
    "owner": "kyle",
    "kind": "wave",
-   "desc": "방패 모양의 기세가 앞으로 밀고 나간다.",
+   "form": "swell",
+   "desc": "방패 모양의 기세가 앞으로 밀고 나가며 점점 커진다.",
    "color": "#e8c060",
    "levels": [
     {
@@ -445,6 +454,7 @@
    "name": "방패벽",
    "owner": "kyle",
    "kind": "orbit",
+   "form": "ring",
    "desc": "방패 그림자가 둘레를 돌며 막고 친다.",
    "color": "#c8b48a",
    "levels": [
@@ -505,6 +515,7 @@
    "name": "날개 베기",
    "owner": "kyle",
    "kind": "nova",
+   "form": "burst",
    "desc": "용의 날개를 끊은 큰 베기가 고리로 퍼진다.",
    "color": "#ff5a4a",
    "levels": [
@@ -560,6 +571,7 @@
    "name": "로웬의 일격",
    "owner": "kyle",
    "kind": "strike",
+   "form": "smite",
    "desc": "로웬 가의 검이 화면 안 적에게 내리꽂힌다.",
    "color": "#6f9cff",
    "levels": [
@@ -616,7 +628,8 @@
    "name": "아무도 죽지 않아",
    "owner": "kyle",
    "kind": "orbit",
-   "desc": "각성 — 방패벽 + 굳은살. 방패 여섯이 쉬지 않고 돈다.",
+   "form": "twin",
+   "desc": "각성 — 방패벽 + 굳은살. 방패가 안팎 두 겹으로 반대로 돈다.",
    "color": "#fff4d0",
    "levels": [
     {
@@ -637,6 +650,7 @@
    "name": "불덩이",
    "owner": "elia",
    "kind": "bolt",
+   "form": "dart",
    "desc": "가장 가까운 적에게 불덩이를 던진다(태운다).",
    "color": "#ff8a3a",
    "levels": [
@@ -693,6 +707,7 @@
    "name": "서리 결계",
    "owner": "elia",
    "kind": "aura",
+   "form": "field",
    "desc": "둘레의 적을 느리게 하고 깎는다.",
    "color": "#9fe6ff",
    "levels": [
@@ -749,6 +764,7 @@
    "name": "서리꽃",
    "owner": "elia",
    "kind": "nova",
+   "form": "burst",
    "desc": "서리꽃이 피며 퍼진다(느리게 한다).",
    "color": "#cdeeff",
    "levels": [
@@ -806,6 +822,7 @@
    "name": "보랏빛 번개",
    "owner": "elia",
    "kind": "strike",
+   "form": "smite",
    "desc": "첨탑의 번개가 화면 안 적에게 떨어진다.",
    "color": "#9a5cff",
    "levels": [
@@ -866,6 +883,7 @@
    "name": "마나 화살비",
    "owner": "elia",
    "kind": "rain",
+   "form": "pool",
    "desc": "화살비가 쏟아지는 자리를 만든다.",
    "color": "#5fd0ff",
    "levels": [
@@ -921,7 +939,8 @@
    "name": "첨탑의 번개",
    "owner": "elia",
    "kind": "strike",
-   "desc": "각성 — 보랏빛 번개 + 숨 고르기. 번개가 그치지 않는다.",
+   "form": "march",
+   "desc": "각성 — 보랏빛 번개 + 숨 고르기. 번개가 적 쪽으로 줄지어 떨어진다.",
    "color": "#d4b8ff",
    "levels": [
     {
@@ -942,6 +961,7 @@
    "name": "도끼질",
    "owner": "born",
    "kind": "slash",
+   "form": "arc",
    "desc": "느리지만 무겁게 내려찍는다.",
    "color": "#e0c090",
    "levels": [
@@ -998,7 +1018,8 @@
    "name": "대지 울림",
    "owner": "born",
    "kind": "nova",
-   "desc": "땅을 굴러 둘레를 흔든다.",
+   "form": "quake",
+   "desc": "땅을 굴러 둘레를 세게 울린다. 멀리 밀어내고 잠깐 멈추게 한다.",
    "color": "#c98a4a",
    "levels": [
     {
@@ -1054,6 +1075,7 @@
    "name": "산 가르기",
    "owner": "born",
    "kind": "wave",
+   "form": "line",
    "desc": "결대로 쪼갠 산줄기가 앞으로 갈라진다.",
    "color": "#ff9a4a",
    "levels": [
@@ -1109,7 +1131,8 @@
    "name": "두린의 망치",
    "owner": "born",
    "kind": "strike",
-   "desc": "망치가 화면 안 적에게 떨어져 둘레를 친다.",
+   "form": "meteor",
+   "desc": "떨어질 자리를 먼저 표시하고, 잠시 뒤 망치가 크게 떨어진다.",
    "color": "#e0a040",
    "levels": [
     {
@@ -1169,6 +1192,7 @@
    "name": "절벽 무너뜨리기",
    "owner": "born",
    "kind": "rain",
+   "form": "pool",
    "desc": "둘레에 바위가 무너져 내리는 자리를 만든다.",
    "color": "#a07850",
    "levels": [
@@ -1224,7 +1248,8 @@
    "name": "오천의 망치",
    "owner": "born",
    "kind": "strike",
-   "desc": "각성 — 두린의 망치 + 벼린 날. 오천의 망치가 같이 내려친다.",
+   "form": "scatter",
+   "desc": "각성 — 두린의 망치 + 벼린 날. 작은 망치 여럿이 적 무리 위로 흩어져 떨어진다.",
    "color": "#ff6a3a",
    "levels": [
     {
@@ -1245,7 +1270,8 @@
    "name": "물레방아",
    "owner": "*",
    "kind": "orbit",
-   "desc": "물지게 두 동이가 빙글 돈다.",
+   "form": "breathe",
+   "desc": "물지게 두 동이가 돌며 멀어졌다 가까워졌다 한다.",
    "color": "#8fd3ff",
    "levels": [
     {
@@ -1300,6 +1326,7 @@
    "name": "푸른 검광",
    "owner": "*",
    "kind": "bolt",
+   "form": "dart",
    "desc": "칼끝에 맺힌 푸른 검광을 날린다.",
    "color": "#4fb4ff",
    "levels": [
@@ -1355,6 +1382,7 @@
    "name": "몽마의 입맞춤",
    "owner": "*",
    "kind": "chain",
+   "form": "leap",
    "desc": "비전 — 몽마 여왕을 쓰러뜨려 얻는다. 분홍 번개가 그림자 사이를 튀며 받는 피해를 늘린다.",
    "color": "#ff8ad8",
    "levels": [
@@ -1412,7 +1440,8 @@
    "name": "마왕의 낙인",
    "owner": "*",
    "kind": "strike",
-   "desc": "비전 — 마왕의 그림자를 쓰러뜨려 얻는다. 화면 안 그림자 위로 붉은 낙인이 떨어져 불태운다.",
+   "form": "pillar",
+   "desc": "비전 — 마왕의 그림자를 쓰러뜨려 얻는다. 붉은 낙인이 떨어진 자리에 불기둥이 남아 계속 태운다.",
    "color": "#ff4a4a",
    "levels": [
     {
@@ -1469,6 +1498,7 @@
    "name": "피의 성배",
    "owner": "*",
    "kind": "nova",
+   "form": "burst",
    "desc": "비전 — 피의 주교를 쓰러뜨려 얻는다. 둘레로 핏빛 고리가 퍼져 받는 피해를 늘린다.",
    "color": "#e0304a",
    "levels": [
@@ -1526,7 +1556,8 @@
    "name": "뼈의 왕관",
    "owner": "*",
    "kind": "orbit",
-   "desc": "비전 — 해골 군주를 쓰러뜨려 얻는다. 뼈 칼날이 쉬지 않고 둘레를 돈다.",
+   "form": "breathe",
+   "desc": "비전 — 해골 군주를 쓰러뜨려 얻는다. 뼈 칼날이 돌며 멀어졌다 가까워졌다 한다.",
    "color": "#e8dcb8",
    "levels": [
     {
@@ -1583,7 +1614,8 @@
    "name": "얼어붙은 열쇠",
    "owner": "*",
    "kind": "rain",
-   "desc": "비전 — 서리 간수를 쓰러뜨려 얻는다. 서리 비가 내려 그림자를 느리게 한다.",
+   "form": "storm",
+   "desc": "비전 — 서리 간수를 쓰러뜨려 얻는다. 서리 폭풍이 몸 둘레를 돌며 그림자를 느리게 한다.",
    "color": "#8fd3ff",
    "levels": [
     {
@@ -1640,6 +1672,7 @@
    "name": "지옥불 망치",
    "owner": "*",
    "kind": "wave",
+   "form": "line",
    "desc": "비전 — 대장간 악마를 쓰러뜨려 얻는다. 불꽃 검기가 앞으로 꿰뚫고 나간다.",
    "color": "#ff8a2a",
    "levels": [
@@ -1696,7 +1729,8 @@
    "name": "거울 조각",
    "owner": "*",
    "kind": "bolt",
-   "desc": "비전 — 거울 마녀를 쓰러뜨려 얻는다. 거울 조각이 여러 갈래로 꿰뚫는다.",
+   "form": "ricochet",
+   "desc": "비전 — 거울 마녀를 쓰러뜨려 얻는다. 거울 조각이 그림자에서 그림자로 튕겨 간다.",
    "color": "#d4b8ff",
    "levels": [
     {
@@ -1753,7 +1787,8 @@
    "name": "역병의 향로",
    "owner": "*",
    "kind": "aura",
-   "desc": "비전 — 역병 군주를 쓰러뜨려 얻는다. 둘레에 독기가 서려 받는 피해를 늘린다.",
+   "form": "trail",
+   "desc": "비전 — 역병 군주를 쓰러뜨려 얻는다. 지나간 자리에 독기가 남아 받는 피해를 늘린다.",
    "color": "#8fd65a",
    "levels": [
     {
@@ -1810,7 +1845,8 @@
    "name": "독바늘",
    "owner": "*",
    "kind": "bolt",
-   "desc": "독 묻은 바늘을 날려 중독시킨다(0.5초마다 독 피해).",
+   "form": "fan",
+   "desc": "독 묻은 바늘을 부채꼴로 흩뿌려 중독시킨다(0.5초마다 독 피해).",
    "color": "#8fd65a",
    "levels": [
     {
@@ -1870,6 +1906,7 @@
    "name": "피의 부채",
    "owner": "*",
    "kind": "slash",
+   "form": "arc",
    "desc": "앞을 부채꼴로 베어 출혈을 겹겹이 남긴다(겹칠수록 아프다).",
    "color": "#e0303a",
    "levels": [
@@ -1930,6 +1967,7 @@
    "name": "쇠약의 저주",
    "owner": "*",
    "kind": "nova",
+   "form": "burst",
    "desc": "둘레에 저주를 퍼뜨려 그림자가 주는 피해를 줄인다.",
    "color": "#9aa0b0",
    "levels": [
@@ -1990,7 +2028,8 @@
    "name": "공포의 외침",
    "owner": "*",
    "kind": "nova",
-   "desc": "외침으로 둘레 그림자를 겁주어 달아나게 한다(그동안 공격하지 못한다).",
+   "form": "echo",
+   "desc": "외침이 두 번 퍼져 둘레 그림자를 겁주어 달아나게 한다(그동안 공격하지 못한다).",
    "color": "#b070ff",
    "levels": [
     {
@@ -2050,7 +2089,8 @@
    "name": "봉인의 사슬",
    "owner": "*",
    "kind": "chain",
-   "desc": "사슬이 그림자 사이를 튀며 기술을 봉인한다(탄·내려찍기를 못 쓴다).",
+   "form": "tether",
+   "desc": "사슬로 가까운 그림자 여럿과 이어져 깎으며 기술을 봉인한다(탄·내려찍기를 못 쓴다).",
    "color": "#dff4ff",
    "levels": [
     {
@@ -2110,7 +2150,8 @@
    "name": "얼음 족쇄",
    "owner": "*",
    "kind": "rain",
-   "desc": "얼음 족쇄가 떨어져 그림자를 그 자리에 묶는다.",
+   "form": "mine",
+   "desc": "둘레에 얼음 덫을 놓는다. 밟은 그림자는 크게 터지며 그 자리에 묶인다.",
    "color": "#6fd6ff",
    "levels": [
     {
@@ -2170,7 +2211,8 @@
    "name": "틈새 칼날",
    "owner": "*",
    "kind": "orbit",
-   "desc": "무한 모드 — 틈에서 뽑은 칼날이 둘레를 돈다.",
+   "form": "sentinel",
+   "desc": "무한 모드 — 틈에서 뽑은 칼날이 둘레에 떠 있다가 가까운 그림자에게 날아가 찌른다.",
    "color": "#c070ff",
    "levels": [
     {
@@ -2235,7 +2277,8 @@
    "name": "공허 구체",
    "owner": "*",
    "kind": "bolt",
-   "desc": "무한 모드 — 느리게 나아가며 모든 것을 꿰뚫는 공허 구체, 맞으면 약점이 드러난다.",
+   "form": "boomerang",
+   "desc": "무한 모드 — 멀리 갔다가 되돌아오는 공허 구체, 오갈 때 모두 꿰뚫고 약점을 드러낸다.",
    "color": "#7a5cff",
    "levels": [
     {
@@ -2300,6 +2343,7 @@
    "name": "균열 낙뢰",
    "owner": "*",
    "kind": "strike",
+   "form": "smite",
    "desc": "무한 모드 — 화면 안 그림자 위로 틈의 벼락이 떨어진다.",
    "color": "#cdb8ff",
    "levels": [
@@ -2365,7 +2409,8 @@
    "name": "그림자 분신",
    "owner": "*",
    "kind": "slash",
-   "desc": "무한 모드 — 그림자 분신이 함께 베어 출혈을 남긴다.",
+   "form": "cross",
+   "desc": "무한 모드 — 그림자 분신이 앞을 X자로 갈라 출혈을 남긴다.",
    "color": "#6a5a8a",
    "levels": [
     {
@@ -2430,7 +2475,8 @@
    "name": "별똥 화살",
    "owner": "*",
    "kind": "rain",
-   "desc": "무한 모드 — 하늘에서 불붙은 별똥 화살이 쏟아진다.",
+   "form": "volley",
+   "desc": "무한 모드 — 넓은 자리에 불붙은 별똥 화살이 다닥다닥 꽂힌다.",
    "color": "#ff8a3a",
    "levels": [
     {
@@ -2495,7 +2541,8 @@
    "name": "허공 사슬",
    "owner": "*",
    "kind": "chain",
-   "desc": "무한 모드 — 허공의 사슬이 튀며 그림자를 묶는다.",
+   "form": "fork",
+   "desc": "무한 모드 — 허공의 사슬이 첫 그림자에서 여러 갈래로 퍼지며 묶는다.",
    "color": "#6fd6ff",
    "levels": [
     {
@@ -2560,7 +2607,8 @@
    "name": "망령 고리",
    "owner": "*",
    "kind": "nova",
-   "desc": "무한 모드 — 망령의 비명이 고리로 퍼져 그림자를 겁준다.",
+   "form": "echo",
+   "desc": "무한 모드 — 망령의 비명이 두 번 고리로 퍼져 그림자를 겁준다.",
    "color": "#b070ff",
    "levels": [
     {
@@ -2621,7 +2669,8 @@
    "name": "부식 안개",
    "owner": "*",
    "kind": "aura",
-   "desc": "무한 모드 — 둘레에 부식 안개가 서려 그림자를 중독시킨다.",
+   "form": "pulse",
+   "desc": "무한 모드 — 부식 안개가 가끔 크게 맥박쳐 둘레 그림자를 중독시킨다.",
    "color": "#8fd65a",
    "levels": [
     {
@@ -2686,7 +2735,8 @@
    "name": "결정 창",
    "owner": "*",
    "kind": "beam",
-   "desc": "무한 모드 — 겨눈 쪽으로 결정 창이 꿰뚫고 나가 그림자를 느리게 한다.",
+   "form": "lance",
+   "desc": "무한 모드 — 짧고 굵은 결정 창이 꿰뚫어 크게 밀어내고 느리게 한다.",
    "color": "#8fd3ff",
    "levels": [
     {
@@ -2752,6 +2802,7 @@
    "name": "피의 낫",
    "owner": "*",
    "kind": "slash",
+   "form": "spin",
    "desc": "무한 모드 — 큰 낫으로 둘레를 베어 깊은 출혈을 남긴다.",
    "color": "#c8203a",
    "levels": [
@@ -2813,7 +2864,8 @@
    "name": "시간 균열",
    "owner": "*",
    "kind": "nova",
-   "desc": "무한 모드 — 시간이 갈라져 둘레 그림자의 기술이 멎는다.",
+   "form": "implode",
+   "desc": "무한 모드 — 시간이 안으로 오므라들며 그림자를 끌어당기고 기술을 멎게 한다.",
    "color": "#dff4ff",
    "levels": [
     {
@@ -2874,7 +2926,8 @@
    "name": "역류 파동",
    "owner": "*",
    "kind": "wave",
-   "desc": "무한 모드 — 거꾸로 흐르는 파동이 꿰뚫고 나가 그림자를 쇠약하게 한다.",
+   "form": "snake",
+   "desc": "무한 모드 — 거꾸로 흐르는 파동이 뱀처럼 굽이치며 그림자를 쇠약하게 한다.",
    "color": "#5fd0ff",
    "levels": [
     {
@@ -2939,7 +2992,8 @@
    "name": "혼돈의 별",
    "owner": "*",
    "kind": "bolt",
-   "desc": "무한 모드 — 여러 갈래로 튀는 별이 그림자를 잠깐 멈춘다.",
+   "form": "split",
+   "desc": "무한 모드 — 처음 맞히면 세 갈래로 쪼개지는 별이 그림자를 잠깐 멈춘다.",
    "color": "#ffd27a",
    "levels": [
     {
@@ -3000,6 +3054,7 @@
    "name": "치유의 등불",
    "owner": "*",
    "kind": "heal",
+   "form": "mend",
    "desc": "무한 모드 — 등불이 때마다 몸을 고친다.",
    "color": "#ffe08a",
    "levels": [
@@ -3064,7 +3119,8 @@
    "name": "틈새 칼날 · 극",
    "owner": "*",
    "kind": "orbit",
-   "desc": "극 — 틈새 칼날 + 영역(심법). 칼날 여섯이 쉬지 않고 넓게 돈다.",
+   "form": "sentinel",
+   "desc": "극 — 틈새 칼날 + 영역(심법). 칼날 여섯이 쉬지 않고 그림자에게 날아든다.",
    "color": "#e0a0ff",
    "levels": [
     {
@@ -3090,7 +3146,8 @@
    "name": "공허 구체 · 극",
    "owner": "*",
    "kind": "bolt",
-   "desc": "극 — 공허 구체 + 벼린 날. 거대한 구체 셋이 모든 것을 꿰뚫는다.",
+   "form": "boomerang",
+   "desc": "극 — 공허 구체 + 벼린 날. 거대한 구체 셋이 오가며 모든 것을 꿰뚫는다.",
    "color": "#a08cff",
    "levels": [
     {
@@ -3116,6 +3173,7 @@
    "name": "균열 낙뢰 · 극",
    "owner": "*",
    "kind": "strike",
+   "form": "smite",
    "desc": "극 — 균열 낙뢰 + 질풍. 벼락이 쉬지 않고 쏟아진다.",
    "color": "#e8dcff",
    "levels": [
@@ -3142,7 +3200,8 @@
    "name": "유성우 · 극",
    "owner": "*",
    "kind": "rain",
-   "desc": "극 — 별똥 화살 + 결 읽기. 화면을 덮는 유성우.",
+   "form": "volley",
+   "desc": "극 — 별똥 화살 + 결 읽기. 화면을 덮는 유성 화살비.",
    "color": "#ffb060",
    "levels": [
     {
@@ -3168,6 +3227,7 @@
    "name": "생명의 등불 · 극",
    "owner": "*",
    "kind": "heal",
+   "form": "mend",
    "desc": "극 — 치유의 등불 + 청운호흡. 크게, 자주 몸을 고친다.",
    "color": "#fff0a8",
    "levels": [
@@ -3193,6 +3253,7 @@
    "name": "그림자 학살 · 극",
    "owner": "*",
    "kind": "slash",
+   "form": "spin",
    "desc": "극 — 그림자 분신 + 피의 낫. 분신 넷이 둘레를 베어 피바다를 만든다.",
    "color": "#9a3a6a",
    "levels": [
@@ -3219,7 +3280,8 @@
    "name": "망령 사슬 · 극",
    "owner": "*",
    "kind": "chain",
-   "desc": "극 — 허공 사슬 + 망령 고리. 튀는 사슬마다 묶고 겁준다.",
+   "form": "fork",
+   "desc": "극 — 허공 사슬 + 망령 고리. 갈래마다 묶고 겁준다.",
    "color": "#a0b8ff",
    "levels": [
     {
@@ -3245,7 +3307,8 @@
    "name": "역병 안개 · 극",
    "owner": "*",
    "kind": "aura",
-   "desc": "극 — 부식 안개 + 독의 피. 넓은 독안개가 모든 그림자를 녹인다.",
+   "form": "pulse",
+   "desc": "극 — 부식 안개 + 독의 피. 넓은 독안개가 크게 맥박치며 모든 그림자를 녹인다.",
    "color": "#a0e070",
    "levels": [
     {
@@ -3271,6 +3334,7 @@
    "name": "멈춘 시간의 창 · 극",
    "owner": "*",
    "kind": "beam",
+   "form": "prism",
    "desc": "극 — 결정 창 + 시간 균열. 세 갈래 창이 꿰뚫으며 기술과 걸음을 멎게 한다.",
    "color": "#bfe8ff",
    "levels": [
@@ -3298,6 +3362,7 @@
    "name": "혼돈 역류 · 극",
    "owner": "*",
    "kind": "wave",
+   "form": "star",
    "desc": "극 — 역류 파동 + 혼돈의 별. 사방으로 거꾸로 흐르는 별의 파동.",
    "color": "#ffe08a",
    "levels": [

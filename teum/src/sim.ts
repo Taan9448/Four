@@ -9,6 +9,7 @@ import heroesRaw from '../data/heroes.json';
 import itemsRaw from '../data/items.json';
 import affixesRaw from '../data/affixes.json';
 import areasRaw from '../data/zones.json';
+import formsRaw from '../data/forms.json';
 import abyssAffixes from '../../data/abyss_affixes.json';
 import { cardSkills } from './cards';
 import { blocksShot, buildTerrain, CELL, cellAt, flowDir, moveCircle, T, updateFlow, walkable, type Terrain, type TerrainDef, type TerrainStep, type ZoneStamp } from './terrain';
@@ -53,6 +54,18 @@ export interface WeaponDef {
   xTier?: string;
   /** 자동 극의 바탕 무공 id(아이콘·설명을 빌린다) */
   xFrom?: string;
+  /** 공격 방식(2026-12-01 forms.json) — 없으면 종류의 default */
+  form?: string;
+}
+/** 공격 방식(forms.json): 종류 아래 움직임 · damage·cooldown·area 배율 + 방식마다 쓰는 값 */
+export interface FormDef {
+  kind: Kind;
+  name: string;
+  desc: string;
+  damage: number;
+  cooldown: number;
+  area: number;
+  [k: string]: number | string;
 }
 /** 플레이어가 거는 디버프(2026-11-25 rules.json debuffs) */
 export type Debuff = 'poison' | 'bleed' | 'weaken' | 'fear' | 'silence' | 'root';
@@ -539,6 +552,16 @@ const handWeapons = weaponsRaw.weapons as unknown as WeaponDef[];
 const handPassives = weaponsRaw.passives as PassiveDef[];
 const fromCards = cardSkills(new Set([...handWeapons.map((w) => w.name), ...handPassives.map((p) => p.name)]), Object.fromEntries(handPassives.map((p) => [p.id, p.name])));
 export const WEAPONS = new Map([...handWeapons, ...fromCards.weapons].map((w) => [w.id, w]));
+// 공격 방식(2026-12-01 forms.json)
+const FORM_DATA = formsRaw as unknown as { default: Record<Kind, string>; forms: Record<string, FormDef> };
+export const FORMS = new Map(Object.entries(FORM_DATA.forms));
+export const DEFAULT_FORM = FORM_DATA.default;
+/** 무공의 공격 방식 id(없거나 종류가 다르면 그 종류의 기본) */
+export function formOf(d: WeaponDef): string {
+  return d.form && FORMS.get(d.form)?.kind === d.kind ? d.form : DEFAULT_FORM[d.kind];
+}
+/** 방식마다 쓰는 값 */
+const fv = (fm: FormDef, k: string, dflt: number): number => (typeof fm[k] === 'number' ? (fm[k] as number) : dflt);
 autoEvolve();
 
 /** 바탕 힘: 마지막 레벨의 피해 × 개수 × 범위 × 관통 / 대기 — 극 등급(약할수록 크게)과 바닥값을 정한다 */
@@ -690,6 +713,15 @@ export interface Shot {
   style?: ShotStyle;
   homing?: number;
   zone?: { seconds: number; dps: number; radius: number; element?: string };
+  /** 내 탄의 공격 방식(forms.json) · 난 뒤 시간 · 처음 각도·크기 · 되돌아오는 중 · 남은 튕김 · 다음 지짐 */
+  form?: string;
+  age?: number;
+  a0?: number;
+  r0?: number;
+  back?: boolean;
+  bounces?: number;
+  zapAt?: number;
+  life0?: number;
 }
 /** 적이 남긴 웅덩이(불·독·서리): 안에 있으면 0.5초마다 피해(방어 무시 작은 피해) */
 export interface FoeZone {
@@ -713,6 +745,29 @@ export interface Zone {
   weapon: string;
   color: string;
   element?: WeaponDef['element'];
+  /** 공격 방식(2026-12-01): storm 몸 둘레를 돈다 · mine 밟으면 터진다 · volley 작은 화살이 꽂힌다 · pillar 빛기둥 · trail 발자취 */
+  form?: string;
+  ang?: number;
+}
+/** 내 무공의 늦게 맞는 한 방(연속 베기·운석·줄벼락·휩쓸기) */
+export interface WeaponHit {
+  at: number;
+  op: 'slash' | 'line' | 'circle';
+  weapon: string;
+  follow?: boolean;
+  x: number;
+  y: number;
+  angle: number;
+  r: number;
+  arc: number;
+  len: number;
+  w: number;
+  damage: number;
+  knock: number;
+  element?: WeaponDef['element'];
+  color: string;
+  form: string;
+  evo?: boolean;
 }
 /** 붉게 예고한 원(내려찍기·낙석·화살비) — at에 맞는다 */
 export interface Slam {
@@ -774,14 +829,22 @@ export interface OwnedWeapon {
   id: string;
   lv: number;
   next: number;
-  ringAt?: number;
-  ringHit?: Set<number>;
   touched?: Map<number, number>;
+  /** 고리들(겹 고리·오므라드는 고리, 2026-12-01) */
+  rings?: { at: number; hit: Set<number>; mul: number; inward: boolean; r: number; shown?: boolean }[];
+  /** 호위검: 칼마다 이번 바퀴의 과녁 */
+  sent?: { n: number; tx?: number; ty?: number }[];
+  /** 잇기: 이어진 적 · 끝 · 다음 깎음 */
+  tether?: { until: number; uids: number[]; next: number };
+  /** 발자취: 다음 남길 때 */
+  dropAt?: number;
 }
 export type FxEvent =
-  | { type: 'slash'; x: number; y: number; angle: number; r: number; arc: number; color: string; evo?: boolean; wid?: string }
-  | { type: 'nova'; x: number; y: number; r: number; color: string; weapon: string; evo?: boolean }
-  | { type: 'strike'; x: number; y: number; r: number; color: string; fx?: string; evo?: boolean; wid?: string }
+  | { type: 'slash'; x: number; y: number; angle: number; r: number; arc: number; color: string; evo?: boolean; wid?: string; form?: string }
+  | { type: 'nova'; x: number; y: number; r: number; color: string; weapon: string; evo?: boolean; form?: string; inward?: boolean }
+  | { type: 'strike'; x: number; y: number; r: number; color: string; fx?: string; evo?: boolean; wid?: string; form?: string }
+  /** 내 무공이 떨어질 자리 표시(운석) */
+  | { type: 'mark'; x: number; y: number; r: number; color: string; delay: number; wid?: string }
   | { type: 'hit'; x: number; y: number; damage: number; crit: boolean }
   | { type: 'kill'; x: number; y: number; foe: string; rank?: string }
   | { type: 'hurt'; damage: number }
@@ -792,11 +855,11 @@ export type FxEvent =
   | { type: 'ult'; x: number; y: number; fx: string; color: string }
   | { type: 'event'; text: string; kind: string }
   | { type: 'skill'; x: number; y: number; fx?: string; color: string; kind?: 'charge' | 'summon' | 'slam' | 'heal' | 'shield' | 'burrow' | 'line' | 'cone' | 'ring' | 'zone'; angle?: number; r?: number; len?: number; w?: number; r0?: number }
-  | { type: 'chain'; pts: [number, number][]; color: string; evo?: boolean; wid?: string }
-  | { type: 'beam'; x: number; y: number; angle: number; len: number; w: number; color: string; evo?: boolean; wid?: string }
+  | { type: 'chain'; pts: [number, number][]; color: string; evo?: boolean; wid?: string; form?: string }
+  | { type: 'beam'; x: number; y: number; angle: number; len: number; w: number; color: string; evo?: boolean; wid?: string; form?: string }
   /** 상태·디버프가 새로 걸린 순간(2026-11-25 적중 그림) */
   | { type: 'status'; x: number; y: number; k: string }
-  | { type: 'heal'; amount: number; wid?: string }
+  | { type: 'heal'; amount: number; wid?: string; form?: string }
   | { type: 'burst'; x: number; y: number; r: number }
   | { type: 'prop'; x: number; y: number }
   | { type: 'bomb'; x: number; y: number }
@@ -965,6 +1028,11 @@ export interface State {
   poisonUntil: number;
   chillUntil: number;
   thornAt: number;
+  /** 늦게 맞는 내 무공(2026-12-01 공격 방식) */
+  wq: WeaponHit[];
+  /** 호신강기: 이때까지 받는 피해 × wardMul */
+  wardUntil: number;
+  wardMul: number;
   /** 산바람: 이때까지 (dx, dy)로 밀린다 */
   gust: { until: number; dx: number; dy: number } | null;
   /** 스토리 · 무한 */
@@ -1241,6 +1309,9 @@ export function createChapter(chapterIndex: number, seed: string, carry: Carry, 
     poisonUntil: 0,
     chillUntil: 0,
     thornAt: 0,
+    wq: [],
+    wardUntil: 0,
+    wardMul: 1,
     gust: null,
     mode: endless ? 'endless' : 'story',
     diff,
@@ -2547,7 +2618,8 @@ function hurtPlayer(s: State, raw: number, minor = false): void {
   const p = s.player;
   if ((!minor && s.t < p.hurtUntil) || s.t < p.dashUntil || s.t < p.shieldUntil || s.result) return;
   const over = s.mode === 'endless' ? 0 : Math.max(0, (s.t - CHAPTER_LENGTH) / 60);
-  const dmg = Math.max(1, Math.round(raw * (1 + RULES.foes.overtimeDamagePerMinute * over) - (minor ? 0 : stat.armor(s))));
+  const ward = s.t < s.wardUntil ? s.wardMul : 1;
+  const dmg = Math.max(1, Math.round(raw * ward * (1 + RULES.foes.overtimeDamagePerMinute * over) - (minor ? 0 : stat.armor(s))));
   p.hp -= dmg;
   if (!minor) p.hurtUntil = s.t + RULES.player.hurtCooldown;
   s.events.push({ type: 'hurt', damage: dmg });
@@ -2901,191 +2973,579 @@ function moveFoes(s: State): void {
   }
 }
 
+/** 무공 한 개의 지금 값: 레벨 값 × 공격 방식 배율 + 심법(개수·지속) — 엔진·화면이 같이 쓴다(2026-12-01 공격 방식) */
+export function weaponNow(s: State, w: OwnedWeapon): { d: WeaponDef; form: string; fm: FormDef; L: WeaponLevel } {
+  const d = WEAPONS.get(w.id)!;
+  const form = formOf(d);
+  const fm = FORMS.get(form)!;
+  const L0 = lvOf(w);
+  // 개수(카드 심법)는 여러 개를 내는 종류에만, 지속 시간은 둘레 칼·장판에
+  const multi = d.kind === 'bolt' || d.kind === 'orbit' || d.kind === 'strike' || d.kind === 'rain' || d.kind === 'chain' || d.kind === 'wave';
+  const L = {
+    ...L0,
+    damage: L0.damage * fm.damage,
+    cooldown: L0.cooldown * fm.cooldown,
+    area: L0.area * fm.area,
+    count: L0.count + (multi ? stat.amount(s) : 0),
+    duration: L0.duration * (d.kind === 'orbit' || d.kind === 'rain' ? stat.duration(s) : 1),
+  };
+  return { d, form, fm, L };
+}
+
+/** 둘레 칼 자리(공격 방식마다) — 엔진이 맞히고 화면이 그린다 */
+export function orbitBlades(s: State, w: OwnedWeapon): { x: number; y: number; a: number }[] {
+  const { form, fm, L } = weaponNow(s, w);
+  const p = s.player;
+  const period = L.cooldown * stat.haste(s);
+  if (!(L.duration >= period || s.t % period < L.duration)) return [];
+  const R = 72 * L.area * stat.area(s);
+  const out: { x: number; y: number; a: number }[] = [];
+  const n = L.count + (form === 'twin' ? fv(fm, 'extra', 1) : 0);
+  for (let i = 0; i < n; i++) {
+    let a = s.t * L.speed + (i / n) * Math.PI * 2;
+    let r = R;
+    if (form === 'breathe') r = R * (fv(fm, 'min', 0.6) + (fv(fm, 'max', 1.6) - fv(fm, 'min', 0.6)) * (0.5 + 0.5 * Math.sin(s.t * fv(fm, 'freq', 2) + i * 0.6)));
+    else if (form === 'twin') {
+      const outer = i % 2 === 1;
+      r = R * (outer ? fv(fm, 'outer', 1.35) : fv(fm, 'inner', 0.6));
+      a = (outer ? -0.8 : 1) * s.t * L.speed + (Math.floor(i / 2) / Math.ceil(n / 2)) * Math.PI * 2 + (outer ? Math.PI / n : 0);
+    } else if (form === 'sentinel') {
+      a = s.t * L.speed * 0.5 + (i / n) * Math.PI * 2;
+      r = R * 0.8;
+      const hx = p.x + Math.cos(a) * r;
+      const hy = p.y + Math.sin(a) * r;
+      const c = fv(fm, 'cycle', 0.9);
+      const u = ((s.t + (i * c) / n) % c) / c;
+      const tg = w.sent?.[i];
+      if (tg?.tx !== undefined && tg.ty !== undefined && u < 0.55) {
+        const k = Math.sin((u / 0.55) * Math.PI);
+        out.push({ x: hx + (tg.tx - hx) * k, y: hy + (tg.ty - hy) * k, a: Math.atan2(tg.ty - hy, tg.tx - hx) });
+      } else out.push({ x: hx, y: hy, a: a + Math.PI / 2 });
+      continue;
+    }
+    out.push({ x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r, a: a + (Math.PI / 2) * Math.sign(L.speed || 1) });
+  }
+  return out;
+}
+
+/** 부채꼴 안 적(반지름 R, 너비 arc) */
+function hitArc(s: State, x: number, y: number, a: number, R: number, arc: number, dmg: number, knock: number, el: WeaponDef['element']): void {
+  for (const f of s.foes) {
+    if (f.dead) continue;
+    const dx = f.x - x;
+    const dy = f.y - y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > R + f.def.radius) continue;
+    let da = Math.atan2(dy, dx) - a;
+    da = Math.atan2(Math.sin(da), Math.cos(da));
+    if (arc >= Math.PI * 2 - 0.01 || Math.abs(da) <= arc / 2 || dist < f.def.radius + 10) damageFoe(s, f, dmg, knock, el);
+  }
+}
+/** 띠 안 적((x,y)에서 a쪽으로 len, 반폭 wd) */
+function hitLine(s: State, x: number, y: number, a: number, len: number, wd: number, dmg: number, knock: number, el: WeaponDef['element']): void {
+  const ux = Math.cos(a);
+  const uy = Math.sin(a);
+  for (const f of s.foes) {
+    if (f.dead) continue;
+    const rx = f.x - x;
+    const ry = f.y - y;
+    const along = rx * ux + ry * uy;
+    if (along < -f.def.radius || along > len + f.def.radius) continue;
+    if (Math.abs(rx * uy - ry * ux) < wd + f.def.radius) damageFoe(s, f, dmg, knock, el);
+  }
+}
+/** 원 안 적 */
+function hitCircle(s: State, x: number, y: number, R: number, dmg: number, knock: number, el: WeaponDef['element']): void {
+  hitProps(s, x, y, R);
+  for (const f of s.foes) if (!f.dead && (f.x - x) ** 2 + (f.y - y) ** 2 < (R + f.def.radius) ** 2) damageFoe(s, f, dmg, knock, el);
+}
+/** 늦게 맞는 한 방을 줄 세운다 */
+function queueHit(s: State, h: Partial<WeaponHit> & Pick<WeaponHit, 'at' | 'op' | 'weapon' | 'damage' | 'color' | 'form'>): void {
+  s.wq.push({ x: 0, y: 0, angle: 0, r: 0, arc: 0, len: 0, w: 0, knock: 0, ...h });
+}
+/** 때가 된 늦은 한 방 */
+function runWeaponQueue(s: State): void {
+  if (!s.wq.length) return;
+  const p = s.player;
+  const keep: WeaponHit[] = [];
+  for (const h of s.wq) {
+    if (s.t < h.at) {
+      keep.push(h);
+      continue;
+    }
+    const x = h.follow ? p.x : h.x;
+    const y = h.follow ? p.y : h.y;
+    if (h.op === 'slash') {
+      hitProps(s, x, y, h.r * 0.8);
+      hitArc(s, x, y, h.angle, h.r, h.arc, h.damage, h.knock, h.element);
+      s.events.push({ type: 'slash', x, y, angle: h.angle, r: h.r, arc: h.arc, color: h.color, evo: h.evo, wid: h.weapon, form: h.form });
+    } else if (h.op === 'line') {
+      hitLine(s, x, y, h.angle, h.len, h.w, h.damage, h.knock, h.element);
+      s.events.push({ type: 'beam', x, y: y - 20, angle: h.angle, len: h.len, w: h.w, color: h.color, evo: h.evo, wid: h.weapon, form: h.form });
+    } else {
+      hitCircle(s, x, y, h.r, h.damage, h.knock, h.element);
+      s.events.push({ type: 'strike', x, y, r: h.r, color: h.color, fx: WEAPONS.get(h.weapon)?.fx, evo: h.evo, wid: h.weapon, form: h.form });
+    }
+  }
+  s.wq = keep;
+}
+
+/** 큰 그림자(보스·정예)·버티는 그림자는 끌려오지 않는다 */
+const pullable = (f: Foe): boolean => !f.def.rank && !f.def.area && !hasAffix(f, 'steadfast') && !variantOf(f)?.firm;
+
 function fireWeapons(s: State): void {
   const p = s.player;
   const area = stat.area(s);
   const near = nearest(s, p.x, p.y);
   const aim = near && (near.x - p.x) ** 2 + (near.y - p.y) ** 2 < 420 * 420 ? Math.atan2(near.y - p.y, near.x - p.x) : p.facing;
   for (const w of s.weapons) {
-    const d = WEAPONS.get(w.id)!;
-    const L0 = lvOf(w);
-    // 개수(카드 심법)는 여러 개를 내는 종류에만, 지속 시간은 둘레 칼·장판에
-    const multi = d.kind === 'bolt' || d.kind === 'orbit' || d.kind === 'strike' || d.kind === 'rain' || d.kind === 'chain' || d.kind === 'wave';
-    const L = { ...L0, count: L0.count + (multi ? stat.amount(s) : 0), duration: L0.duration * (d.kind === 'orbit' || d.kind === 'rain' ? stat.duration(s) : 1) };
+    const { d, form, fm, L } = weaponNow(s, w);
     const color = d.color;
+    const el = d.element;
+    const evo = d.evolved;
     if (d.kind === 'orbit') {
-      const period = L.cooldown * stat.haste(s);
-      const on = L.duration >= period || s.t % period < L.duration;
-      if (on) {
-        const R = 72 * L.area * area;
-        w.touched ??= new Map();
-        for (let i = 0; i < L.count; i++) {
-          const a = s.t * L.speed + (i / L.count) * Math.PI * 2;
-          const bx = p.x + Math.cos(a) * R;
-          const by = p.y + Math.sin(a) * R;
-          hitProps(s, bx, by, 16 * area);
+      // 호위검: 바퀴마다 과녁을 고른다
+      if (form === 'sentinel') {
+        const n = L.count;
+        const c = fv(fm, 'cycle', 0.9);
+        w.sent ??= [];
+        const taken = new Set<number>();
+        for (let i = 0; i < n; i++) {
+          const k = Math.floor((s.t + (i * c) / n) / c);
+          if (w.sent[i]?.n === k) continue;
+          const reach = fv(fm, 'reach', 240) * area;
+          let best: Foe | null = null;
+          let bd = reach * reach;
           for (const f of s.foes) {
-            if (f.dead) continue;
-            const rr = f.def.radius + 16 * area;
-            if ((f.x - bx) ** 2 + (f.y - by) ** 2 > rr * rr) continue;
-            if (s.t - (w.touched.get(f.uid) ?? -9) < 0.45) continue;
-            w.touched.set(f.uid, s.t);
-            damageFoe(s, f, L.damage, d.knock ?? 6, d.element);
+            if (f.dead || taken.has(f.uid)) continue;
+            const dd = (f.x - p.x) ** 2 + (f.y - p.y) ** 2;
+            if (dd < bd) {
+              bd = dd;
+              best = f;
+            }
           }
+          if (best) taken.add(best.uid);
+          w.sent[i] = best ? { n: k, tx: best.x, ty: best.y } : { n: k };
+        }
+      }
+      w.touched ??= new Map();
+      const br = 16 * area * (form === 'sentinel' ? 1.2 : 1);
+      for (const b of orbitBlades(s, w)) {
+        hitProps(s, b.x, b.y, br);
+        for (const f of s.foes) {
+          if (f.dead) continue;
+          const rr = f.def.radius + br;
+          if ((f.x - b.x) ** 2 + (f.y - b.y) ** 2 > rr * rr) continue;
+          if (s.t - (w.touched.get(f.uid) ?? -9) < 0.45) continue;
+          w.touched.set(f.uid, s.t);
+          damageFoe(s, f, L.damage, d.knock ?? 6, el);
         }
       }
       continue;
     }
     if (d.kind === 'aura') {
+      const R = 90 * L.area * area;
+      if (form === 'trail') {
+        // 발자취: 지나간 자리에 잠깐 남는 작은 결계
+        if (s.t >= (w.dropAt ?? 0)) {
+          w.dropAt = s.t + fv(fm, 'drop', 0.22);
+          s.zones.push({ x: p.x, y: p.y, r: R, damage: L.damage, until: s.t + fv(fm, 'linger', 1.3), every: L.cooldown, next: s.t + 0.05, weapon: d.id, color, element: el, form });
+        }
+        continue;
+      }
+      if (form === 'vortex') {
+        // 소용돌이: 둘레 적을 몸 쪽으로 끈다
+        const reach = R * fv(fm, 'reach', 1.5);
+        const pull = fv(fm, 'pull', 55) * DT;
+        for (const f of s.foes) {
+          if (f.dead || !pullable(f)) continue;
+          const dx = p.x - f.x;
+          const dy = p.y - f.y;
+          const dd = Math.hypot(dx, dy);
+          if (dd > reach || dd < R * 0.35) continue;
+          [f.x, f.y] = f.def.fly ? [f.x + (dx / dd) * pull, f.y + (dy / dd) * pull] : moveCircle(s.terrain, f.x, f.y, (dx / dd) * pull, (dy / dd) * pull, f.def.radius * 0.6);
+        }
+      }
       if (s.t >= w.next) {
-        w.next = s.t + L.cooldown;
-        const R = 90 * L.area * area;
-        hitProps(s, p.x, p.y, R);
-        for (const f of s.foes) if (!f.dead && (f.x - p.x) ** 2 + (f.y - p.y) ** 2 < (R + f.def.radius) ** 2) damageFoe(s, f, L.damage, 0, d.element);
+        w.next = s.t + L.cooldown * (form === 'pulse' ? stat.haste(s) : 1);
+        hitCircle(s, p.x, p.y, R, L.damage, form === 'pulse' ? 10 : 0, el);
+        if (form === 'pulse') s.events.push({ type: 'nova', x: p.x, y: p.y, r: R, color, weapon: d.id, evo, form });
       }
       continue;
     }
-    if (d.kind === 'nova' && w.ringAt !== undefined) {
-      const k = (s.t - w.ringAt) / 0.45;
-      const R = 150 * L.area * area * Math.min(1, k);
-      for (const f of s.foes) {
-        if (f.dead || w.ringHit!.has(f.uid)) continue;
-        if ((f.x - p.x) ** 2 + (f.y - p.y) ** 2 < (R + f.def.radius) ** 2) {
-          w.ringHit!.add(f.uid);
-          damageFoe(s, f, L.damage, d.knock ?? 8, d.element);
+    if (d.kind === 'nova' && w.rings?.length) {
+      // 퍼지는(오므라드는) 고리가 지나가며 맞힌다
+      for (const g of w.rings) {
+        const k = Math.max(0, (s.t - g.at) / 0.45);
+        if (k <= 0) continue;
+        // 뒤따르는 고리는 퍼지기 시작할 때 그린다
+        if (!g.shown) {
+          g.shown = true;
+          s.events.push({ type: 'nova', x: p.x, y: p.y, r: g.r, color, weapon: d.id, evo, form, inward: g.inward });
         }
+        const r = g.inward ? g.r * (1 - Math.min(1, k)) : g.r * Math.min(1, k);
+        for (const f of s.foes) {
+          if (f.dead || g.hit.has(f.uid)) continue;
+          const dist = Math.hypot(f.x - p.x, f.y - p.y);
+          const inside = g.inward ? dist > r - f.def.radius && dist < g.r + f.def.radius : dist < r + f.def.radius;
+          if (!inside) continue;
+          g.hit.add(f.uid);
+          const knock = form === 'implode' ? (pullable(f) ? -Math.min(fv(fm, 'pull', 26), Math.max(0, dist - 34)) : 0) : form === 'quake' ? fv(fm, 'knock', 26) : (d.knock ?? 8);
+          damageFoe(s, f, L.damage * g.mul, knock, form === 'quake' ? (el ?? 'shock') : el);
+        }
+        if (k >= 1 && !g.inward) hitProps(s, p.x, p.y, g.r);
       }
-      if (k >= 1) {
-        hitProps(s, p.x, p.y, R);
-        w.ringAt = undefined;
+      w.rings = w.rings.filter((g) => s.t - g.at < 0.45);
+    }
+    if (d.kind === 'chain' && w.tether) {
+      // 잇기: 이어진 적을 때마다 깎는다(멀어지면 끊긴다)
+      const te = w.tether;
+      if (s.t >= te.until) w.tether = undefined;
+      else if (s.t >= te.next) {
+        te.next = s.t + fv(fm, 'tick', 0.2);
+        const reach = fv(fm, 'reach', 300) * 1.3 * area;
+        te.uids = te.uids.filter((u) => {
+          const f = s.foes.find((x) => x.uid === u);
+          if (!f || f.dead || (f.x - p.x) ** 2 + (f.y - p.y) ** 2 > reach * reach) return false;
+          damageFoe(s, f, L.damage, 0, el ?? 'shock', true);
+          s.events.push({ type: 'chain', pts: [[p.x, p.y - 20], [f.x, f.y - 20]], color, evo, wid: d.id, form });
+          return true;
+        });
+        if (!te.uids.length) w.tether = undefined;
       }
     }
     if (s.t < w.next) continue;
+    // 위기 회복: 체력이 넉넉하면 쏘지 않고 잠깐 뒤 다시 본다
+    if (form === 'surge' && p.hp > p.maxHp * fv(fm, 'below', 0.5)) {
+      w.next = s.t + fv(fm, 'retry', 0.5);
+      continue;
+    }
     w.next = s.t + L.cooldown * stat.haste(s);
     switch (d.kind) {
       case 'slash': {
         const R = 92 * L.area * area;
-        const arc = (130 * Math.PI) / 180;
         const dirs = L.count >= 4 ? [0, Math.PI / 2, Math.PI, -Math.PI / 2] : L.count >= 2 ? [0, Math.PI] : [0];
-        hitProps(s, p.x, p.y, R * 0.8);
+        const knock = d.knock ?? 8;
+        if (form === 'spin') {
+          // 회전 베기: 한 바퀴 — 개수만큼 더 빨리 다시 돈다
+          hitProps(s, p.x, p.y, R * 0.8);
+          hitArc(s, p.x, p.y, 0, R, Math.PI * 2, L.damage, knock, el);
+          s.events.push({ type: 'slash', x: p.x, y: p.y, angle: aim, r: R, arc: Math.PI * 2, color, evo, wid: d.id, form });
+          if (dirs.length >= 2) w.next = s.t + (L.cooldown * stat.haste(s)) / (dirs.length >= 4 ? 1.6 : 1.3);
+          break;
+        }
         for (const off of dirs) {
           const a = aim + off;
-          s.events.push({ type: 'slash', x: p.x, y: p.y, angle: a, r: R, arc, color, evo: d.evolved, wid: d.id });
-          for (const f of s.foes) {
-            if (f.dead) continue;
-            const dx = f.x - p.x;
-            const dy = f.y - p.y;
-            const dist = Math.hypot(dx, dy);
-            if (dist > R + f.def.radius) continue;
-            let da = Math.atan2(dy, dx) - a;
-            da = Math.atan2(Math.sin(da), Math.cos(da));
-            if (Math.abs(da) <= arc / 2 || dist < f.def.radius + 10) damageFoe(s, f, L.damage, d.knock ?? 8, d.element);
+          if (form === 'thrust') {
+            const len = R * fv(fm, 'len', 2.3);
+            const wd = fv(fm, 'width', 16) * L.area * area;
+            hitLine(s, p.x, p.y, a, len, wd, L.damage, knock * fv(fm, 'knock', 1.8), el);
+            s.events.push({ type: 'beam', x: p.x, y: p.y - 20, angle: a, len, w: wd, color, evo, wid: d.id, form });
+          } else if (form === 'combo') {
+            const hits = fv(fm, 'hits', 3);
+            const sw = fv(fm, 'swing', 0.45);
+            for (let j = 0; j < hits; j++) {
+              const turn = j === hits - 1 ? 0 : j % 2 ? -sw : sw;
+              queueHit(s, { at: s.t + j * fv(fm, 'gap', 0.12), op: 'slash', weapon: d.id, follow: true, angle: a + turn, r: R, arc: (110 * Math.PI) / 180, damage: L.damage, knock: j === hits - 1 ? knock : 2, element: el, color, form, evo });
+            }
+          } else if (form === 'cross') {
+            const len = R * fv(fm, 'len', 1.7);
+            const wd = fv(fm, 'width', 14) * L.area * area;
+            const cx = p.x + Math.cos(a) * R * 0.55;
+            const cy = p.y + Math.sin(a) * R * 0.55;
+            for (const t of [a + Math.PI / 4, a - Math.PI / 4]) {
+              const sx = cx - (Math.cos(t) * len) / 2;
+              const sy = cy - (Math.sin(t) * len) / 2;
+              hitLine(s, sx, sy, t, len, wd, L.damage, knock, el);
+              s.events.push({ type: 'beam', x: sx, y: sy - 20, angle: t, len, w: wd, color, evo, wid: d.id, form });
+            }
+          } else {
+            const arc = (130 * Math.PI) / 180;
+            hitProps(s, p.x, p.y, R * 0.8);
+            hitArc(s, p.x, p.y, a, R, arc, L.damage, knock, el);
+            s.events.push({ type: 'slash', x: p.x, y: p.y, angle: a, r: R, arc, color, evo, wid: d.id, form });
           }
         }
         break;
       }
       case 'bolt': {
         const skip = new Set<number>();
+        const base = { r: 9 * L.area * area, damage: L.damage, color, weapon: d.id, element: el, knock: d.knock ?? 4, form };
+        if (form === 'fan') {
+          // 부채살: 한 적 쪽으로 여러 발
+          const n = L.count + fv(fm, 'extra', 2);
+          const t = nearest(s, p.x, p.y);
+          const a0 = t ? Math.atan2(t.y - p.y, t.x - p.x) : p.facing;
+          for (let i = 0; i < n; i++) {
+            const a = a0 + (i - (n - 1) / 2) * fv(fm, 'spread', 0.18);
+            s.shots.push({ ...base, x: p.x, y: p.y - 20, vx: Math.cos(a) * L.speed, vy: Math.sin(a) * L.speed, life: L.duration, pierce: L.pierce, hit: new Set() });
+          }
+          break;
+        }
         for (let i = 0; i < L.count; i++) {
           const t = nearest(s, p.x, p.y, skip);
           const a = t ? Math.atan2(t.y - p.y, t.x - p.x) : p.facing + (i - (L.count - 1) / 2) * 0.25;
           if (t) skip.add(t.uid);
-          s.shots.push({ x: p.x, y: p.y - 20, vx: Math.cos(a) * L.speed, vy: Math.sin(a) * L.speed, r: 9 * L.area * area, damage: L.damage, life: L.duration, color, weapon: d.id, pierce: L.pierce, hit: new Set(), element: d.element, knock: d.knock ?? 4 });
+          const sp = L.speed * fv(fm, 'speed', 1);
+          const life = Math.max(L.duration, fv(fm, 'life', 0));
+          const pierce = form === 'boomerang' ? fv(fm, 'pierce', 99) : form === 'ricochet' ? 0 : L.pierce;
+          s.shots.push({ ...base, x: p.x, y: p.y - 20, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life, life0: life, pierce, hit: new Set(), age: 0, bounces: form === 'ricochet' ? fv(fm, 'bounces', 3) + L.pierce : undefined });
         }
         break;
       }
       case 'wave': {
-        for (let i = 0; i < L.count; i++) {
-          const a = L.count >= 4 ? aim + (i * Math.PI) / 2 : aim + (i - (L.count - 1) / 2) * 0.22;
-          s.shots.push({ x: p.x, y: p.y - 20, vx: Math.cos(a) * L.speed, vy: Math.sin(a) * L.speed, r: 22 * L.area * area, damage: L.damage, life: L.duration, color, weapon: d.id, pierce: L.pierce, hit: new Set(), element: d.element, knock: d.knock ?? 6 });
+        const n = form === 'star' ? Math.max(fv(fm, 'dirs', 8), L.count) : L.count;
+        for (let i = 0; i < n; i++) {
+          const a = form === 'star' ? aim + (i * Math.PI * 2) / n : L.count >= 4 ? aim + (i * Math.PI) / 2 : aim + (i - (L.count - 1) / 2) * 0.22;
+          const sp = L.speed * fv(fm, 'speed', 1);
+          const life = form === 'swell' ? fv(fm, 'life', 1.5) : L.duration;
+          const r = 22 * L.area * area;
+          s.shots.push({ x: p.x, y: p.y - 20, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r, r0: r, damage: L.damage, life, life0: life, color, weapon: d.id, pierce: L.pierce + (form === 'swell' ? 4 : 0), hit: new Set(), element: el, knock: d.knock ?? 6, form, age: 0, a0: a });
         }
         break;
       }
       case 'nova': {
-        w.ringAt = s.t;
-        w.ringHit = new Set();
-        s.events.push({ type: 'nova', x: p.x, y: p.y, r: 150 * L.area * area, color, weapon: d.id, evo: d.evolved });
+        const R = 150 * L.area * area;
+        w.rings ??= [];
+        const inward = form === 'implode';
+        w.rings.push({ at: s.t, hit: new Set(), mul: 1, inward, r: R, shown: true });
+        s.events.push({ type: 'nova', x: p.x, y: p.y, r: R, color, weapon: d.id, evo, form, inward });
+        if (form === 'echo') {
+          const dl = fv(fm, 'delay', 0.3);
+          w.rings.push({ at: s.t + dl, hit: new Set(), mul: fv(fm, 'echo', 0.8), inward: false, r: R * 1.15 });
+        }
         if (L.count >= 2) w.next = s.t + (L.cooldown * stat.haste(s)) / 2;
         break;
       }
       case 'strike': {
         const near2 = s.foes.filter((f) => !f.dead && (f.x - p.x) ** 2 + (f.y - p.y) ** 2 < s.view * s.view);
         const R = 46 * L.area * area;
+        const knock = d.knock ?? 0;
+        if (form === 'march') {
+          // 줄벼락: 가까운 적 쪽으로 한 줄
+          const t = nearest(s, p.x, p.y);
+          const a = t ? Math.atan2(t.y - p.y, t.x - p.x) : p.facing;
+          const n = L.count + fv(fm, 'extra', 3);
+          for (let j = 0; j < n; j++) {
+            const dd = 60 + j * fv(fm, 'step', 58) * area;
+            queueHit(s, { at: s.t + j * fv(fm, 'gap', 0.08), op: 'circle', weapon: d.id, x: p.x + Math.cos(a) * dd, y: p.y + Math.sin(a) * dd, r: R, damage: L.damage, knock, element: el, color, form, evo });
+          }
+          break;
+        }
         for (let i = 0; i < L.count && near2.length; i++) {
           const t = near2.splice(s.rng.int(0, near2.length - 1), 1)[0];
-          s.events.push({ type: 'strike', x: t.x, y: t.y, r: R, color, fx: d.fx, evo: d.evolved, wid: d.id });
-          hitProps(s, t.x, t.y, R);
-          for (const f of s.foes) if (!f.dead && (f.x - t.x) ** 2 + (f.y - t.y) ** 2 < (R + f.def.radius) ** 2) damageFoe(s, f, L.damage, d.knock ?? 0, d.element);
+          if (form === 'meteor') {
+            const dl = fv(fm, 'delay', 0.6);
+            s.events.push({ type: 'mark', x: t.x, y: t.y, r: R, color, delay: dl, wid: d.id });
+            queueHit(s, { at: s.t + dl, op: 'circle', weapon: d.id, x: t.x, y: t.y, r: R, damage: L.damage, knock: Math.max(knock, 14), element: el, color, form, evo });
+          } else if (form === 'scatter') {
+            const per = fv(fm, 'per', 3) + 1;
+            const sp = fv(fm, 'spread', 150) * area;
+            for (let j = 0; j < per; j++) {
+              const x = j === 0 ? t.x : t.x + (s.rng.next() - 0.5) * sp * 2;
+              const y = j === 0 ? t.y : t.y + (s.rng.next() - 0.5) * sp * 1.4;
+              queueHit(s, { at: s.t + j * 0.05, op: 'circle', weapon: d.id, x, y, r: R, damage: L.damage, knock, element: el, color, form, evo });
+            }
+          } else {
+            s.events.push({ type: 'strike', x: t.x, y: t.y, r: R, color, fx: d.fx, evo, wid: d.id, form });
+            hitCircle(s, t.x, t.y, R, L.damage, knock, el);
+            if (form === 'pillar') s.zones.push({ x: t.x, y: t.y, r: R * 0.8, damage: L.damage * 0.4, until: s.t + fv(fm, 'linger', 1.6), every: fv(fm, 'tick', 0.3), next: s.t + 0.3, weapon: d.id, color, element: el, form });
+          }
         }
         break;
       }
       case 'chain': {
-        // 가장 가까운 적에서 시작해 가까운 적으로 count번 튄다
-        let from: [number, number] = [p.x, p.y - 20];
-        const hit = new Set<number>();
-        const pts: [number, number][] = [from];
+        const reach = 190 * L.area * area;
+        if (form === 'tether') {
+          const r2 = (fv(fm, 'reach', 300) * area) ** 2;
+          const uids = s.foes
+            .filter((f) => !f.dead && (f.x - p.x) ** 2 + (f.y - p.y) ** 2 < r2)
+            .sort((a, b) => (a.x - p.x) ** 2 + (a.y - p.y) ** 2 - ((b.x - p.x) ** 2 + (b.y - p.y) ** 2))
+            .slice(0, L.count + 1)
+            .map((f) => f.uid);
+          if (uids.length) w.tether = { until: s.t + fv(fm, 'life', 1.6), uids, next: s.t };
+          break;
+        }
+        if (form === 'orb') {
+          const sp = fv(fm, 'speed', 120);
+          s.shots.push({ x: p.x, y: p.y - 20, vx: Math.cos(aim) * sp, vy: Math.sin(aim) * sp, r: 14 * L.area * area, damage: L.damage, life: fv(fm, 'life', 2.6), color, weapon: d.id, pierce: 0, hit: new Set(), element: el ?? 'shock', form, age: 0, zapAt: s.t });
+          break;
+        }
         let t = nearest(s, p.x, p.y);
         if (!t || (t.x - p.x) ** 2 + (t.y - p.y) ** 2 > 380 * 380) break;
+        const hit = new Set<number>();
+        const nextFrom = (fx: number, fy: number, k = 1): Foe[] =>
+          s.foes
+            .filter((f) => !f.dead && !hit.has(f.uid) && (f.x - fx) ** 2 + (f.y - fy) ** 2 < reach * reach)
+            .sort((a, b) => (a.x - fx) ** 2 + (a.y - fy) ** 2 - ((b.x - fx) ** 2 + (b.y - fy) ** 2))
+            .slice(0, k);
+        if (form === 'fork') {
+          // 갈래: 첫 적에서 여러 갈래로 한꺼번에, 갈래마다 한 번 더
+          hit.add(t.uid);
+          damageFoe(s, t, L.damage, 0, el ?? 'shock');
+          s.events.push({ type: 'chain', pts: [[p.x, p.y - 20], [t.x, t.y - 20]], color, evo, wid: d.id, form });
+          for (const b of nextFrom(t.x, t.y, L.count)) {
+            hit.add(b.uid);
+            damageFoe(s, b, L.damage * 0.9, 0, el ?? 'shock');
+            const pts: [number, number][] = [[t.x, t.y - 20], [b.x, b.y - 20]];
+            const c2 = nextFrom(b.x, b.y)[0];
+            if (c2) {
+              hit.add(c2.uid);
+              damageFoe(s, c2, L.damage * 0.8, 0, el ?? 'shock');
+              pts.push([c2.x, c2.y - 20]);
+            }
+            s.events.push({ type: 'chain', pts, color, evo, wid: d.id, form });
+          }
+          break;
+        }
+        // 튀기: 가장 가까운 적에서 시작해 가까운 적으로 count번 튄다
+        const pts: [number, number][] = [[p.x, p.y - 20]];
         for (let i = 0; i <= L.count && t; i++) {
           hit.add(t.uid);
           pts.push([t.x, t.y - 20]);
-          damageFoe(s, t, L.damage * (1 - i * 0.08), 0, d.element ?? 'shock');
-          from = [t.x, t.y];
-          let next: Foe | null = null;
-          let bd = (190 * L.area * area) ** 2;
-          for (const f of s.foes) {
-            if (f.dead || hit.has(f.uid)) continue;
-            const dd = (f.x - from[0]) ** 2 + (f.y - from[1]) ** 2;
-            if (dd < bd) {
-              bd = dd;
-              next = f;
-            }
-          }
-          t = next;
+          damageFoe(s, t, L.damage * (1 - i * 0.08), 0, el ?? 'shock');
+          t = nextFrom(t.x, t.y)[0] ?? null;
         }
-        s.events.push({ type: 'chain', pts, color, evo: d.evolved, wid: d.id });
+        s.events.push({ type: 'chain', pts, color, evo, wid: d.id, form });
         break;
       }
       case 'beam': {
-        // 겨눈 쪽으로 한 줄 — 길이·너비 안의 적을 모두 친다
-        const len = 520 * L.area * area;
-        const wdt = 18 * L.area * area;
-        const ux = Math.cos(aim);
-        const uy = Math.sin(aim);
-        s.events.push({ type: 'beam', x: p.x, y: p.y - 20, angle: aim, len, w: wdt, color, evo: d.evolved, wid: d.id });
-        for (const f of s.foes) {
-          if (f.dead) continue;
-          const rx = f.x - p.x;
-          const ry = f.y - 20 - (p.y - 20);
-          const along = rx * ux + ry * uy;
-          if (along < 0 || along > len) continue;
-          if (Math.abs(rx * uy - ry * ux) < wdt + f.def.radius) damageFoe(s, f, L.damage, d.knock ?? 4, d.element);
+        const len = 520 * L.area * area * (form === 'lance' ? fv(fm, 'len', 0.42) : 1);
+        const wdt = 18 * L.area * area * (form === 'lance' ? fv(fm, 'width', 2.6) : 1);
+        const knock = form === 'lance' ? fv(fm, 'knock', 24) : (d.knock ?? 4);
+        if (form === 'sweep') {
+          const n = fv(fm, 'beams', 6);
+          const arc = fv(fm, 'arc', 1.5);
+          for (let j = 0; j < n; j++) queueHit(s, { at: s.t + j * fv(fm, 'gap', 0.07), op: 'line', weapon: d.id, follow: true, angle: aim - arc / 2 + (arc * j) / (n - 1), len, w: wdt, damage: L.damage, knock, element: el, color, form, evo });
+          break;
+        }
+        const n = form === 'prism' ? fv(fm, 'beams', 3) : 1;
+        for (let j = 0; j < n; j++) {
+          const a = aim + (j - (n - 1) / 2) * fv(fm, 'spread', 0.38);
+          hitLine(s, p.x, p.y, a, len, wdt, L.damage, knock, el);
+          s.events.push({ type: 'beam', x: p.x, y: p.y - 20, angle: a, len, w: wdt, color, evo, wid: d.id, form });
         }
         break;
       }
       case 'heal': {
         const before = p.hp;
-        p.hp = Math.min(p.maxHp, p.hp + L.damage);
-        if (p.hp > before) s.events.push({ type: 'heal', amount: Math.round(p.hp - before), wid: d.id });
+        if (form === 'ward') {
+          s.wardUntil = s.t + fv(fm, 'seconds', 2.5);
+          s.wardMul = fv(fm, 'mul', 0.45);
+          s.events.push({ type: 'nova', x: p.x, y: p.y, r: 60, color, weapon: d.id, evo, form });
+        }
+        let amount = L.damage;
+        if (form === 'drain') {
+          // 흡혈: 둘레 적을 깎고, 맞힌 수만큼 되찾는다(넷까지)
+          const R = fv(fm, 'radius', 120) * area;
+          let n = 0;
+          for (const f of s.foes)
+            if (!f.dead && (f.x - p.x) ** 2 + (f.y - p.y) ** 2 < (R + f.def.radius) ** 2) {
+              damageFoe(s, f, L.damage * fv(fm, 'hit', 2.2), 0, el);
+              n++;
+            }
+          amount = L.damage * fv(fm, 'per', 0.3) * Math.min(4, n);
+          s.events.push({ type: 'nova', x: p.x, y: p.y, r: R, color, weapon: d.id, evo, form, inward: true });
+        }
+        p.hp = Math.min(p.maxHp, p.hp + amount);
+        if (p.hp > before) s.events.push({ type: 'heal', amount: Math.round(p.hp - before), wid: d.id, form });
         break;
       }
       case 'rain': {
+        if (form === 'storm') {
+          // 몸 둘레를 도는 폭풍(지난 것은 걷는다)
+          s.zones = s.zones.filter((z) => z.weapon !== d.id);
+          for (let i = 0; i < L.count; i++) s.zones.push({ x: p.x, y: p.y, r: 70 * L.area * area, damage: L.damage, until: s.t + L.duration, every: 0.35, next: s.t, weapon: d.id, color, element: el, form, ang: (i / L.count) * Math.PI * 2 });
+          break;
+        }
         for (let i = 0; i < L.count; i++) {
+          if (form === 'mine') {
+            const a = s.rng.next() * Math.PI * 2;
+            const dd = (0.35 + 0.65 * s.rng.next()) * fv(fm, 'place', 150) * area;
+            s.zones.push({ x: p.x + Math.cos(a) * dd, y: p.y + Math.sin(a) * dd * 0.8, r: 70 * L.area * area, damage: L.damage, until: s.t + fv(fm, 'life', 8), every: 0.1, next: s.t + 0.4, weapon: d.id, color, element: el, form });
+            continue;
+          }
           const t = s.foes.length ? s.foes[s.rng.int(0, s.foes.length - 1)] : null;
           const close = t && !t.dead && (t.x - p.x) ** 2 + (t.y - p.y) ** 2 < 300 * 300;
           const x = close ? t.x : p.x + (s.rng.next() - 0.5) * 400;
           const y = close ? t.y : p.y + (s.rng.next() - 0.5) * 300;
-          s.zones.push({ x, y, r: 70 * L.area * area, damage: L.damage, until: s.t + L.duration, every: 0.35, next: s.t, weapon: d.id, color, element: d.element });
+          s.zones.push({ x, y, r: 70 * L.area * area, damage: L.damage, until: s.t + L.duration, every: form === 'volley' ? fv(fm, 'every', 0.1) : 0.35, next: s.t, weapon: d.id, color, element: el, form });
+        }
+        // 덫은 너무 쌓이지 않게(무공마다 열둘)
+        if (form === 'mine') {
+          const mine = s.zones.filter((z) => z.weapon === d.id);
+          if (mine.length > 12) {
+            const drop = new Set(mine.slice(0, mine.length - 12));
+            s.zones = s.zones.filter((z) => !drop.has(z));
+          }
         }
         break;
       }
+    }
+  }
+  runWeaponQueue(s);
+}
+
+/** 내 탄의 공격 방식(2026-12-01): 쫓기·되돌아오기·굽이치기·커지기·지지기 */
+function steerShot(s: State, sh: Shot): void {
+  const p = s.player;
+  const fm = FORMS.get(sh.form!);
+  if (!fm) return;
+  sh.age = (sh.age ?? 0) + DT;
+  const sp = Math.hypot(sh.vx, sh.vy);
+  const point = (a: number) => {
+    sh.vx = Math.cos(a) * sp;
+    sh.vy = Math.sin(a) * sp;
+  };
+  switch (sh.form) {
+    case 'seek': {
+      const t = nearest(s, sh.x, sh.y + 20, sh.hit);
+      if (!t) break;
+      const cur = Math.atan2(sh.vy, sh.vx);
+      let da = Math.atan2(t.y - 20 - sh.y, t.x - sh.x) - cur;
+      da = Math.atan2(Math.sin(da), Math.cos(da));
+      const k = fv(fm, 'turn', 5) * DT;
+      point(cur + Math.max(-k, Math.min(k, da)));
+      break;
+    }
+    case 'boomerang':
+      if (!sh.back && sh.age >= (sh.life0 ?? 1.4) / 2) {
+        sh.back = true;
+        sh.hit = new Set();
+      }
+      if (sh.back) {
+        point(Math.atan2(p.y - 20 - sh.y, p.x - sh.x));
+        if ((p.x - sh.x) ** 2 + (p.y - 20 - sh.y) ** 2 < 26 * 26) sh.life = 0;
+      }
+      break;
+    case 'snake':
+      point((sh.a0 ?? 0) + Math.cos(sh.age * fv(fm, 'freq', 9)) * fv(fm, 'sway', 0.7));
+      break;
+    case 'swell':
+      sh.r = (sh.r0 ?? sh.r) * (1 + (fv(fm, 'grow', 2.6) - 1) * Math.min(1, sh.age / (sh.life0 ?? 1.5)));
+      break;
+    case 'orb': {
+      if (s.t < (sh.zapAt ?? 0)) break;
+      sh.zapAt = s.t + fv(fm, 'zap', 0.3);
+      const reach = fv(fm, 'reach', 150) * stat.area(s);
+      const hits = s.foes
+        .filter((f) => !f.dead && (f.x - sh.x) ** 2 + (f.y - 20 - sh.y) ** 2 < reach * reach)
+        .sort((a, b) => (a.x - sh.x) ** 2 + (a.y - sh.y) ** 2 - ((b.x - sh.x) ** 2 + (b.y - sh.y) ** 2))
+        .slice(0, 2);
+      for (const f of hits) {
+        damageFoe(s, f, sh.damage, 0, sh.element, true);
+        s.events.push({ type: 'chain', pts: [[sh.x, sh.y], [f.x, f.y - 20]], color: sh.color, wid: sh.weapon, form: 'orb' });
+      }
+      break;
     }
   }
 }
 
 function moveShots(s: State): void {
   const p = s.player;
+  const spawned: Shot[] = [];
   for (const sh of s.shots) {
+    if (sh.weapon && sh.form) steerShot(s, sh);
     // 따라오는 탄(그림자 탄): 인물 쪽으로 조금씩 꺾는다
     if (sh.homing && !sh.weapon && sh.life > 1) {
       const want = Math.atan2(p.y - 20 - sh.y, p.x - sh.x);
@@ -3125,6 +3585,8 @@ function moveShots(s: State): void {
       continue;
     }
     hitProps(s, sh.x, sh.y + 20, sh.r * 0.5);
+    // 구슬 번개는 닿아서가 아니라 둘레를 지져서 맞힌다
+    if (sh.form === 'orb') continue;
     for (const f of s.foes) {
       if (f.dead || sh.hit!.has(f.uid)) continue;
       const rr = sh.r + f.def.radius;
@@ -3132,6 +3594,41 @@ function moveShots(s: State): void {
       sh.hit!.add(f.uid);
       if (sh.weapon === 'ult') ultHit(s, f, sh.damage, sh.knock ?? 0, sh.element);
       else damageFoe(s, f, sh.damage, sh.knock ?? 0, sh.element);
+      // 쪼개짐: 처음 맞히면 세 갈래로
+      if (sh.form === 'split' && !sh.back) {
+        sh.back = true;
+        const fm = FORMS.get('split')!;
+        const n = fv(fm, 'shards', 3);
+        const a0 = Math.atan2(sh.vy, sh.vx);
+        const sp = Math.hypot(sh.vx, sh.vy);
+        for (let j = 0; j < n; j++) {
+          const a = a0 + (j - (n - 1) / 2) * fv(fm, 'shardAngle', 0.5);
+          spawned.push({ x: sh.x, y: sh.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: sh.r * 0.7, damage: sh.damage * fv(fm, 'shardDamage', 0.5), life: 0.55, color: sh.color, weapon: sh.weapon, pierce: 0, hit: new Set([f.uid]), element: sh.element, knock: 2 });
+        }
+      }
+      // 튕김: 다음 적으로 꺾는다(관통을 쓰지 않는다)
+      if (sh.form === 'ricochet' && (sh.bounces ?? 0) > 0) {
+        sh.bounces = (sh.bounces ?? 0) - 1;
+        const reach = fv(FORMS.get('ricochet')!, 'reach', 260);
+        let nx: Foe | null = null;
+        let bd = reach * reach;
+        for (const g of s.foes) {
+          if (g.dead || sh.hit!.has(g.uid)) continue;
+          const dd = (g.x - f.x) ** 2 + (g.y - f.y) ** 2;
+          if (dd < bd) {
+            bd = dd;
+            nx = g;
+          }
+        }
+        if (nx) {
+          const sp = Math.hypot(sh.vx, sh.vy);
+          const a = Math.atan2(nx.y - f.y, nx.x - f.x);
+          sh.vx = Math.cos(a) * sp;
+          sh.vy = Math.sin(a) * sp;
+          sh.life = Math.max(sh.life, 0.8);
+          break;
+        }
+      }
       if (sh.pierce-- <= 0) {
         sh.life = 0;
         break;
@@ -3139,9 +3636,39 @@ function moveShots(s: State): void {
     }
   }
   s.shots = s.shots.filter((x) => x.life > 0);
+  if (spawned.length) s.shots.push(...spawned);
   for (const z of s.zones) {
+    // 따라 도는 폭풍: 몸 둘레를 돈다
+    if (z.form === 'storm') {
+      const fm = FORMS.get('storm')!;
+      z.ang = (z.ang ?? 0) + fv(fm, 'spin', 1.6) * DT;
+      const R = fv(fm, 'radius', 120) * stat.area(s);
+      z.x = p.x + Math.cos(z.ang) * R;
+      z.y = p.y + Math.sin(z.ang) * R * 0.8;
+    }
     if (s.t < z.next) continue;
     z.next = s.t + z.every;
+    if (z.form === 'mine') {
+      // 덫: 밟으면 크게 터진다
+      const tr = z.r * fv(FORMS.get('mine')!, 'trigger', 0.45);
+      if (s.foes.some((f) => !f.dead && (f.x - z.x) ** 2 + (f.y - z.y) ** 2 < (tr + f.def.radius) ** 2)) {
+        hitCircle(s, z.x, z.y, z.r, z.damage, 14, z.element);
+        s.events.push({ type: 'strike', x: z.x, y: z.y, r: z.r, color: z.color, wid: z.weapon, form: 'mine' });
+        z.until = s.t;
+      }
+      continue;
+    }
+    if (z.form === 'volley') {
+      // 화살비: 자리 안 아무 데나 작은 화살 하나
+      const a = s.rng.next() * Math.PI * 2;
+      const dd = Math.sqrt(s.rng.next()) * z.r;
+      const x = z.x + Math.cos(a) * dd;
+      const y = z.y + Math.sin(a) * dd * 0.8;
+      const r = z.r * fv(FORMS.get('volley')!, 'bolt', 0.28);
+      hitCircle(s, x, y, r, z.damage, 0, z.element);
+      if (s.events.length < 300) s.events.push({ type: 'strike', x, y, r, color: z.color, wid: z.weapon, form: 'volley' });
+      continue;
+    }
     hitProps(s, z.x, z.y, z.r);
     for (const f of s.foes) if (!f.dead && (f.x - z.x) ** 2 + (f.y - z.y) ** 2 < (z.r + f.def.radius) ** 2) damageFoe(s, f, z.damage, 0, z.element);
   }

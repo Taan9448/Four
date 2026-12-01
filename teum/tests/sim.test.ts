@@ -1063,3 +1063,47 @@ describe('극 이펙트 변형(2026-11-28)', () => {
     expect(evoVariant([...WEAPONS.values()].find((w) => !w.evolved)!.id)).toBeUndefined();
   });
 });
+
+describe('「틈」 공격 방식(2026-12-01)', () => {
+  const { FORMS, DEFAULT_FORM, formOf, spawnFoe } = sim;
+  it('종류마다 방식이 넷 이상, 기본 방식은 그 종류', () => {
+    for (const [k, def] of Object.entries(DEFAULT_FORM)) {
+      expect(FORMS.get(def)?.kind, k).toBe(k);
+      expect([...FORMS.values()].filter((f) => f.kind === k).length, k).toBeGreaterThanOrEqual(4);
+    }
+    expect(FORMS.size).toBeGreaterThanOrEqual(44);
+  });
+  it('모든 무공의 방식이 제 종류이고, 손으로 맞춘 무공은 방식을 적었다', () => {
+    for (const w of WEAPONS.values()) expect(FORMS.get(formOf(w))!.kind, w.id).toBe(w.kind);
+    for (const w of WEAPONS.values()) if (!w.card && !w.xFrom) expect(w.form, w.id).toBeTruthy();
+    // 카드 무공도 방식이 고루 퍼진다
+    const used = new Set([...WEAPONS.values()].map((w) => formOf(w)));
+    expect(used.size).toBeGreaterThanOrEqual(40);
+  });
+  it('방식마다 실제로 맞힌다(회복은 체력을 되찾는다)', () => {
+    for (const [form, f] of FORMS) {
+      const base = [...WEAPONS.values()].find((w) => w.kind === f.kind && !w.evolved)!;
+      const keep = base.form;
+      base.form = form;
+      const s = createChapter(2, `form-${form}`, freshCarry('haun'));
+      s.foes = [];
+      s.weapons = [{ id: base.id, lv: 5, next: 0 }];
+      const fid = [...FOES.values()].find((x) => !x.rank && !x.fly)!.id;
+      for (let i = 0; i < 12; i++) spawnFoe(s, fid, s.player.x + Math.cos(i) * (50 + (i % 4) * 40), s.player.y + Math.sin(i) * (50 + (i % 4) * 40), true);
+      s.player.hp = Math.floor(s.player.maxHp * 0.3);
+      s.player.shieldUntil = 1e9;
+      let hits = 0;
+      for (let t = 0; t < 60 * 6; t++) {
+        s.pending = null;
+        s.foes.forEach((x) => (x.hp = 1e9));
+        // 발자취는 움직여야 남는다
+        step(s, form === 'trail' ? { x: Math.cos(t / 30), y: Math.sin(t / 30) } : { x: 0, y: 0 });
+        hits += s.events.filter((e) => e.type === 'hit').length;
+        s.events.length = 0;
+      }
+      base.form = keep;
+      if (f.kind === 'heal') expect(s.player.hp > s.player.maxHp * 0.3 || s.wardUntil > 0, form).toBe(true);
+      else expect(hits, form).toBeGreaterThan(0);
+    }
+  });
+});

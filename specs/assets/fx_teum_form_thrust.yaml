@@ -1,0 +1,17 @@
+id: fx_teum_form_thrust
+type: fx
+summary: "「틈」 공격 방식 전용 이펙트 — 찌르기(slash·thrust) — 좁고 길게 찔러 한 줄을 꿰뚫는 창끝 같은 빛. (2026-12-01 사용자 \"스킬이 많은데 공격 방식은 11가지로 너무 단순하다\" → 종류 11개 아래 공격 방식 48개, teum/data/forms.json) 이 방식을 쓰는 무공은 종류 그림 대신 이 그림으로 바뀐다. 무색(흰·회색)으로 그리고 게임이 무공 색을 입힌다. 자리: drawn horizontally: it starts at 15% of the cell width and ends at 85% (70% long), centered at 57% of the cell height, about 18% of the cell tall at its thickest (the game stretches it to length and rotates it to the aim)"
+frames: 6
+fps: 18
+events: { impact: 2 }
+min_fill: 0.0005
+palette: ['#ffffff', '#f1efe6', '#c2c6d1', '#8a90a3', '#5d6478', '#3d4459', '#2b2b3a']
+style: "crisp pixel-art visual effect of pure light on black, COLORLESS: only white and cool light-to-mid greys (no hue at all, no blue, no gold, no red), because the game tints it to each skill's own color; a pure white core, then 2-3 stepped grey bands outward that get darker toward the edge, clean stepped edges, a few single-block sparks, no smoke, no gradients, no blur, no anti-aliasing"
+frame_notes:
+  1: "a thin sharp needle of light starting at the left, already reaching 40% of the way \u2014 layout: drawn horizontally: it starts at 15% of the cell width and ends at 85% (70% long), centered at 57% of the cell height, about 18% of the cell tall at its thickest (the game stretches it to length and rotates it to the aim)"
+  2: "impact: a long narrow spear-thrust streak reaching the right end, a sharp pointed white tip at the right, 2 thin grey bands, a small flare at the left start \u2014 layout: drawn horizontally: it starts at 15% of the cell width and ends at 85% (70% long), centered at 57% of the cell height, about 18% of the cell tall at its thickest (the game stretches it to length and rotates it to the aim)"
+  3: "the streak at full length with tiny sparks shooting forward off the tip \u2014 layout: drawn horizontally: it starts at 15% of the cell width and ends at 85% (70% long), centered at 57% of the cell height, about 18% of the cell tall at its thickest (the game stretches it to length and rotates it to the aim)"
+  4: "the streak thinner, splitting into 3 parallel speed lines \u2014 layout: drawn horizontally: it starts at 15% of the cell width and ends at 85% (70% long), centered at 57% of the cell height, about 18% of the cell tall at its thickest (the game stretches it to length and rotates it to the aim)"
+  5: "faint speed lines and a few sparks near the tip \u2014 layout: drawn horizontally: it starts at 15% of the cell width and ends at 85% (70% long), centered at 57% of the cell height, about 18% of the cell tall at its thickest (the game stretches it to length and rotates it to the aim)"
+  6: "a couple of fading sparks at the tip \u2014 layout: drawn horizontally: it starts at 15% of the cell width and ends at 85% (70% long), centered at 57% of the cell height, about 18% of the cell tall at its thickest (the game stretches it to length and rotates it to the aim)"
+placeholder: { accent: '#f1efe6' }

@@ -1,7 +1,7 @@
 // 「틈」 그리기(2026-11-18 2차): 지형 판 · 그림자 · 무공 · 예고 원 · 지도(오른쪽 위) · 상태창(아래).
 // 그림은 「천외귀환」·「결」 것을 그대로 쓰고, Codex 그림(바닥 타일·지형 조각·소품·아이콘)은 오면 쓰고(realOnly) 오기 전에는 코드로 그린다.
 import { cardArtUrl, loadSprite, spriteSource, type SpriteAsset } from '../../src/render/assets';
-import { AFFIXES, AREAS, DEBUFFS, isRelic, CHAPTER_LENGTH, STORY, type MapEvent, type FoeZone, type Slam, effOn, elementCounts, endlessInfo, exploredShare, FOES, RULES, isExplored, ITEMS, PASSIVES, WEAPONS, stat, xpNeed, type FxEvent, type ItemKind, type State } from './sim';
+import { AFFIXES, AREAS, DEBUFFS, FORMS, orbitBlades, weaponNow, isRelic, CHAPTER_LENGTH, STORY, type MapEvent, type FoeZone, type Slam, effOn, elementCounts, endlessInfo, exploredShare, FOES, RULES, isExplored, ITEMS, PASSIVES, WEAPONS, stat, xpNeed, type FxEvent, type ItemKind, type State } from './sim';
 import { CELL, T } from './terrain';
 
 type Anim = SpriteAsset | null;
@@ -165,6 +165,11 @@ export async function loadArt(s: State, sprite = s.hero.sprite): Promise<Art> {
         const a = await real(`fx_teum_w_${w.id}`);
         if (a) kinds.set(`w_${w.id}`, a);
       }),
+    // 공격 방식 전용 그림(2026-12-01 fx_teum_form_<방식>, 무색 — 무공 색을 입힌다)
+    ...FORM_FX.map(async (k) => {
+      const a = await real(`fx_teum_form_${k}`);
+      if (a) kinds.set(`form_${k}`, a);
+    }),
     // 상태·디버프 적중(fx_teum_hit_<효과>)
     ...STATUS_FX.map(async (k) => {
       const a = await real(`fx_teum_hit_${k}`);
@@ -380,6 +385,21 @@ export function fxVariant(wid: string | undefined, kind: string): string | undef
   if (!d || d.evolved) return undefined;
   const v = d.fxStyle ?? ['a', 'b', 'c'][hashId(wid) % 3];
   return v === 'a' ? undefined : v;
+}
+/** 공격 방식 전용 그림이 있는 방식(forms.json fx) — 자리 틀: line 광선과 같다 · circle 가운데 지름 70% · ground 닿는 곳 · shot 가운데 탄 */
+export const FORM_FX = [...FORMS.entries()].filter(([, f]) => f.fx).map(([id]) => id);
+const FORM_KG: Record<string, { ax: number; ay: number; span: number; thick?: number }> = {
+  line: { ax: 0.15, ay: 0.57, span: 0.7, thick: 0.18 },
+  circle: { ax: 0.5, ay: 0.5, span: 0.7 },
+  ground: { ax: 0.5, ay: 0.84, span: 0.53 },
+  shot: { ax: 0.5, ay: 0.5, span: 0.3 },
+};
+/** 공격 방식 전용 그림 한 프레임(없으면 null) + 자리 틀 */
+function formArt(art: Art, form: string | undefined, color: string, at: { k?: number; ms?: number }): { img: CanvasImageSource; g: { ax: number; ay: number; span: number; thick?: number } } | null {
+  if (!form || !art.kinds.has(`form_${form}`)) return null;
+  const img = kindImg(art, `form_${form}`, color, at);
+  const mode = String(FORMS.get(form)?.fx ?? 'circle');
+  return img ? { img, g: FORM_KG[mode] ?? FORM_KG.circle } : null;
 }
 const KIND_FX = ['slash', 'orbit', 'wave', 'bolt', 'nova', 'aura', 'strike', 'rain', 'beam', 'chain', 'heal', 'foe_shot', 'foe_warn', 'foe_slam', 'foe_burst', 'foe_charge', 'foe_summon'];
 /**
@@ -918,7 +938,7 @@ function drawHealClean(ctx: CanvasRenderingContext2D, x: number, y: number, k: n
 /** 적 탄은 늘 같은 위험 색(내 이펙트와 확실히 다르게, 2026-11-21) */
 const DANGER = '#ff2f5f';
 /** 내 무공 이펙트인가(세기 옵션이 듣는 것) */
-const PLAYER_FX = new Set(['slash', 'nova', 'strike', 'beam', 'chain', 'heal']);
+const PLAYER_FX = new Set(['slash', 'nova', 'strike', 'beam', 'chain', 'heal', 'mark']);
 
 function frame(a: SpriteAsset, ms: number, offset = 0): CanvasImageSource | null {
   return a.images[Math.floor((ms + offset) / (1000 / a.meta.fps)) % a.meta.frames] ?? null;
@@ -1902,6 +1922,61 @@ export function draw(ctx: CanvasRenderingContext2D, s: State, art: Art, v: View,
   ctx.globalAlpha = fxa;
   for (const z of s.zones) {
     const k = Math.max(0, Math.min(1, (z.until - s.t) / 0.4));
+    // 화살비: 자리는 옅은 점선만 — 꽂히는 화살이 보인다
+    if (z.form === 'volley') {
+      ctx.strokeStyle = hexA(z.color, 0.3 * k + 0.05);
+      ctx.setLineDash([5, 7]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(z.x, z.y, z.r, z.r * 0.6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      continue;
+    }
+    // 공격 방식 장판(덫·빛기둥·발자취): 전용 그림, 없으면 덫은 작은 빛 표식 · 빛기둥은 빛줄기 · 발자취는 옅은 자국
+    if (z.form === 'mine' || z.form === 'pillar' || z.form === 'trail') {
+      const fa = fancy ? formArt(art, z.form, z.color, { ms: now + z.x * 7 }) : null;
+      const r = z.form === 'mine' ? z.r * 0.45 : z.r;
+      if (fa) {
+        const S = (r * 2) / fa.g.span;
+        blit(ctx, fa.img, z.x, z.y, S, S, fa.g.ax, fa.g.ay, 0, 0.4 + 0.5 * k);
+        continue;
+      }
+      if (z.form === 'mine') {
+        const pulse = 0.5 + 0.5 * Math.sin(now / 160 + z.x);
+        ctx.strokeStyle = hexA(z.color, 0.25 + 0.2 * pulse);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(z.x, z.y, z.r * 0.45, z.r * 0.27, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = hexA(z.color, 0.6 + 0.35 * pulse);
+        ctx.beginPath();
+        ctx.moveTo(z.x, z.y - 9);
+        ctx.lineTo(z.x + 7, z.y);
+        ctx.lineTo(z.x, z.y + 9);
+        ctx.lineTo(z.x - 7, z.y);
+        ctx.closePath();
+        ctx.fill();
+        continue;
+      }
+      if (z.form === 'pillar') {
+        const g = ctx.createLinearGradient(z.x, z.y - 160, z.x, z.y);
+        g.addColorStop(0, hexA(z.color, 0));
+        g.addColorStop(1, hexA(z.color, 0.45 * k + 0.1));
+        ctx.fillStyle = g;
+        ctx.fillRect(z.x - z.r * 0.35, z.y - 160, z.r * 0.7, 160);
+        ctx.fillStyle = hexA(z.color, 0.18 * k);
+        ctx.beginPath();
+        ctx.ellipse(z.x, z.y, z.r, z.r * 0.55, 0, 0, Math.PI * 2);
+        ctx.fill();
+        continue;
+      }
+      ctx.fillStyle = hexA(z.color, 0.16 * k);
+      ctx.beginPath();
+      ctx.ellipse(z.x, z.y, z.r, z.r * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+      continue;
+    }
     const zimg = fancy && z.weapon && WEAPONS.get(z.weapon)?.kind === 'rain' ? kindImg(art, 'rain', z.color, { ms: now + z.x * 7, evo: WEAPONS.get(z.weapon)?.evolved, v: fxVariant(z.weapon, 'rain'), wid: z.weapon }) : null;
     if (zimg) {
       // 그림의 둥근 자리(칸 너비 70%)를 장판 크기에 맞춘다
@@ -2108,8 +2183,17 @@ export function draw(ctx: CanvasRenderingContext2D, s: State, art: Art, v: View,
   for (const w of s.weapons) {
     const d = WEAPONS.get(w.id)!;
     if (d.kind !== 'aura') continue;
-    const L = d.levels[Math.min(w.lv, d.levels.length) - 1];
+    const { form, L } = weaponNow(s, w);
+    // 발자취는 몸 둘레가 아니라 지나간 자리(장판)에 남는다
+    if (form === 'trail') continue;
     const R = 90 * L.area * stat.area(s);
+    // 소용돌이: 전용 그림이 있으면 그것을 돌린다
+    const vf = form === 'vortex' && fancy ? formArt(art, form, d.color, { ms: now }) : null;
+    if (vf) {
+      const S = (R * 2) / vf.g.span;
+      blit(ctx, vf.img, p.x, p.y - 4, S, S * 0.7, vf.g.ax, vf.g.ay, 0, 0.55 * fxa);
+      continue;
+    }
     const aimg = fancy ? kindImg(art, 'aura', d.color, { ms: now + w.id.length * 53, evo: d.evolved, wid: d.id }) : null;
     if (d.evolved) evoFlair(ctx, art, 'aura', p.x, p.y - 4, R, 0.3, now);
     if (aimg) {
@@ -2399,13 +2483,14 @@ export function draw(ctx: CanvasRenderingContext2D, s: State, art: Art, v: View,
     const d = WEAPONS.get(w.id)!;
     const L = d.levels[Math.min(w.lv, d.levels.length) - 1];
     if (d.kind === 'orbit') {
-      const period = L.cooldown * stat.haste(s);
-      if (!(L.duration >= period || s.t % period < L.duration)) continue;
+      // 칼 자리는 엔진이 공격 방식마다 정한다(orbitBlades)
+      const blades = orbitBlades(s, w);
       const R = 72 * L.area * area;
-      for (let i = 0; i < L.count; i++) {
-        const a = s.t * L.speed + (i / L.count) * Math.PI * 2;
-        const bx = p.x + Math.cos(a) * R;
-        const by = p.y - 24 + Math.sin(a) * R * 0.8;
+      for (let i = 0; i < blades.length; i++) {
+        const bl = blades[i];
+        const a = bl.a - Math.PI / 2;
+        const bx = bl.x;
+        const by = bl.y - 24 - (bl.y - p.y) * 0.2;
         const oimg = fancy ? kindImg(art, 'orbit', d.color, { ms: now + i * 37, evo: d.evolved, v: fxVariant(d.id, 'orbit'), wid: d.id }) : null;
         if (oimg) {
           const S = (36 * area) / KG.orbit.span;
@@ -2450,9 +2535,70 @@ export function draw(ctx: CanvasRenderingContext2D, s: State, art: Art, v: View,
       ctx.stroke();
     }
   }
+  // 호신강기(공격 방식 ward): 기막이 몸을 감싼다
+  if (s.t < s.wardUntil) {
+    const left = Math.min(1, (s.wardUntil - s.t) / 0.4);
+    const wc = s.weapons.map((w) => WEAPONS.get(w.id)!).find((d) => d.form === 'ward')?.color ?? '#9fd8ff';
+    const wf = fancy ? formArt(art, 'ward', wc, { ms: now }) : null;
+    if (wf) blit(ctx, wf.img, p.x, p.y - 26, 84 / wf.g.span, 84 / wf.g.span, wf.g.ax, wf.g.ay, 0, 0.8 * left);
+    else {
+      ctx.strokeStyle = hexA(wc, (0.55 + 0.2 * Math.sin(now / 90)) * left);
+      ctx.fillStyle = hexA(wc, 0.1 * left);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y - 26, 40, 46, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
   // 내 탄(적 탄은 맨 위에 따로)
   for (const sh of s.shots) {
     if (!sh.weapon || !inView(sh.x, sh.y)) continue;
+    // 회귀 원반·구슬 번개(공격 방식): 전용 그림, 없으면 도는 원반·빛 구슬
+    if (sh.form === 'boomerang' || sh.form === 'orb') {
+      const fa = fancy ? formArt(art, sh.form, sh.color, { ms: now + sh.x }) : null;
+      if (fa) {
+        const S = (sh.r * 2.4) / fa.g.span;
+        blit(ctx, fa.img, sh.x, sh.y, S, S, fa.g.ax, fa.g.ay, sh.form === 'boomerang' ? now / 45 : 0);
+        continue;
+      }
+      ctx.save();
+      ctx.translate(sh.x, sh.y);
+      if (sh.form === 'boomerang') {
+        ctx.rotate(now / 45);
+        ctx.fillStyle = hexA(sh.color, 0.85);
+        for (let q = 0; q < 3; q++) {
+          ctx.rotate((Math.PI * 2) / 3);
+          ctx.beginPath();
+          ctx.ellipse(sh.r * 0.7, 0, sh.r * 0.9, sh.r * 0.3, 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 0, sh.r * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, sh.r * 1.6);
+        g.addColorStop(0, 'rgba(255,255,255,0.95)');
+        g.addColorStop(0.4, hexA(sh.color, 0.85));
+        g.addColorStop(1, hexA(sh.color, 0));
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, sh.r * 1.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = hexA('#ffffff', 0.8);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let q = 0; q < 3; q++) {
+          const a = now / 70 + q * 2.1;
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(a) * sh.r * 1.5, Math.sin(a) * sh.r * 1.5);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+      continue;
+    }
     const sk = sh.weapon ? WEAPONS.get(sh.weapon)?.kind : undefined;
     const shEvo = !!(sh.weapon && WEAPONS.get(sh.weapon)?.evolved);
     const simg = sk === 'wave' || sk === 'bolt' ? kindImg(art, sk, sh.color, { ms: now + sh.x, evo: shEvo, v: fxVariant(sh.weapon, sk), wid: sh.weapon }) : null;
@@ -2593,6 +2739,33 @@ export function draw(ctx: CanvasRenderingContext2D, s: State, art: Art, v: View,
       ctx.stroke();
       continue;
     }
+    // 공격 방식 전용 그림(찌르기·엇베기·창은 beam, 회전 베기는 slash)
+    if ((e.type === 'slash' || e.type === 'beam') && e.form && art.kinds.has(`form_${e.form}`)) {
+      const k = age / 0.28;
+      if (k > 1) continue;
+      const fa = formArt(art, e.form, e.color, { k });
+      if (fa && e.type === 'beam') blit(ctx, fa.img, e.x, e.y, e.len / fa.g.span, (e.w * 2) / (fa.g.thick ?? 0.17), fa.g.ax, fa.g.ay, e.angle);
+      else if (fa && e.type === 'slash') blit(ctx, fa.img, e.x, e.y - 20, (e.r * 2) / fa.g.span, (e.r * 2 * 0.8) / fa.g.span, fa.g.ax, fa.g.ay, e.angle);
+      continue;
+    }
+    // 회전 베기(그림 없을 때): 초승달 넷이 둘레를 돈다
+    if (e.type === 'slash' && e.form === 'spin') {
+      const k = age / 0.25;
+      if (k > 1) continue;
+      const img = !clean && fancy ? kindImg(art, 'slash', e.color, { k, evo: e.evo, v: fxVariant(e.wid, 'slash'), wid: e.wid }) : null;
+      for (let q = 0; q < 4; q++) {
+        const a = e.angle + (q * Math.PI) / 2 + k * 1.6;
+        if (img) blit(ctx, img, e.x, e.y - 20, e.r / KG.slash.span, e.r / KG.slash.span, KG.slash.ax, KG.slash.ay, a);
+        else {
+          ctx.strokeStyle = hexA(e.color, 0.85 * (1 - k));
+          ctx.lineWidth = 7 * (1 - k) + 2;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y - 20, e.r * (0.75 + 0.25 * k), a - 0.7, a + 0.7);
+          ctx.stroke();
+        }
+      }
+      continue;
+    }
     if (e.type === 'slash' && clean) {
       const k = age / 0.22;
       if (k > 1) continue;
@@ -2634,8 +2807,16 @@ export function draw(ctx: CanvasRenderingContext2D, s: State, art: Art, v: View,
       ctx.arc(e.x, e.y - 20, e.r * (0.62 + 0.3 * k), e.angle - e.arc / 2.6, e.angle + e.arc / 2.6);
       ctx.stroke();
     } else if (e.type === 'nova') {
-      const k = age / 0.45;
-      if (k > 1) continue;
+      const k0 = age / 0.45;
+      if (k0 > 1) continue;
+      // 오므라드는 고리·흡혈은 밖에서 안으로
+      const k = e.inward ? 1 - k0 : k0;
+      const nf = fancy ? formArt(art, e.form, e.color, { k: k0 }) : null;
+      if (nf) {
+        const S = (e.r * 2) / nf.g.span;
+        blit(ctx, nf.img, e.x, e.y - 10, S, S * 0.75, nf.g.ax, nf.g.ay, 0, 0.9);
+        continue;
+      }
       if (clean) {
         drawNovaClean(ctx, e.x, e.y - 10, e.r, e.color, k);
         continue;
@@ -2663,6 +2844,55 @@ export function draw(ctx: CanvasRenderingContext2D, s: State, art: Art, v: View,
       ctx.beginPath();
       ctx.ellipse(e.x, e.y - 10, e.r * k, e.r * k * 0.75, 0, 0, Math.PI * 2);
       ctx.stroke();
+    } else if (e.type === 'mark') {
+      // 운석이 떨어질 자리: 테두리 안이 차오른다
+      const k = age / e.delay;
+      if (k > 1) continue;
+      ctx.strokeStyle = hexA(e.color, 0.75);
+      ctx.setLineDash([6, 5]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(e.x, e.y, e.r, e.r * 0.55, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = hexA(e.color, 0.12 + 0.18 * k);
+      ctx.beginPath();
+      ctx.ellipse(e.x, e.y, e.r * k, e.r * 0.55 * k, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // 위에서 떨어지는 불덩이
+      const fy = e.y - 260 * (1 - k);
+      const g = ctx.createRadialGradient(e.x + 60 * (1 - k), fy, 0, e.x + 60 * (1 - k), fy, 16);
+      g.addColorStop(0, 'rgba(255,255,255,0.95)');
+      g.addColorStop(1, hexA(e.color, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(e.x + 60 * (1 - k), fy, 16, 0, Math.PI * 2);
+      ctx.fill();
+    } else if ((e.type === 'strike' && e.form === 'volley') || (e.type === 'strike' && e.form && art.kinds.has(`form_${e.form}`))) {
+      // 화살비 한 발 · 운석·덫·빛기둥 전용 그림
+      const life = e.form === 'volley' ? 0.3 : 0.45;
+      const k = age / life;
+      if (k > 1) continue;
+      const fa = fancy ? formArt(art, e.form, e.color, { k }) : null;
+      if (fa) {
+        const S = (e.r * 2) / fa.g.span;
+        blit(ctx, fa.img, e.x, e.y, S, S, fa.g.ax, fa.g.ay);
+        continue;
+      }
+      // 화살 하나가 비스듬히 꽂힌다
+      const dy = Math.min(1, k * 3);
+      ctx.strokeStyle = hexA(e.color, 0.9 * (1 - k));
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(e.x - 26 * (1 - dy) - 10, e.y - 60 * (1 - dy) - 22);
+      ctx.lineTo(e.x - 26 * (1 - dy), e.y - 60 * (1 - dy));
+      ctx.stroke();
+      if (dy >= 1) {
+        ctx.fillStyle = hexA(e.color, 0.35 * (1 - k));
+        ctx.beginPath();
+        ctx.ellipse(e.x, e.y, e.r * 0.8, e.r * 0.35, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else if (e.type === 'strike' || e.type === 'skill') {
       const k = age / 0.45;
       if (k > 1) continue;

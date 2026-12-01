@@ -1,0 +1,17 @@
+id: fx_teum_form_mine
+type: fx
+summary: "「틈」 공격 방식 전용 이펙트 — 덫(rain·mine) — 땅에 놓인 빛 표식, 되풀이(밟으면 게임이 터뜨린다). (2026-12-01 사용자 \"스킬이 많은데 공격 방식은 11가지로 너무 단순하다\" → 종류 11개 아래 공격 방식 48개, teum/data/forms.json) 이 방식을 쓰는 무공은 종류 그림 대신 이 그림으로 바뀐다. 무색(흰·회색)으로 그리고 게임이 무공 색을 입힌다. 자리: side view; it touches the ground at 84% of the cell height in the horizontal middle; the ground ring/mark is 53% of the cell wide; here the mark is small: a rune circle only 30% of the cell wide"
+frames: 6
+fps: 8
+loop: true
+min_fill: 0.0005
+palette: ['#ffffff', '#f1efe6', '#c2c6d1', '#8a90a3', '#5d6478', '#3d4459', '#2b2b3a']
+style: "crisp pixel-art visual effect of pure light on black, COLORLESS: only white and cool light-to-mid greys (no hue at all, no blue, no gold, no red), because the game tints it to each skill's own color; a pure white core, then 2-3 stepped grey bands outward that get darker toward the edge, clean stepped edges, a few single-block sparks, no smoke, no gradients, no blur, no anti-aliasing"
+frame_notes:
+  1: "a small flat rune circle on the ground with a diamond glyph in the middle \u2014 layout: side view; it touches the ground at 84% of the cell height in the horizontal middle; the ground ring/mark is 53% of the cell wide; here the mark is small: a rune circle only 30% of the cell wide"
+  2: "the glyph brighter, a thin ring pulsing out \u2014 layout: side view; it touches the ground at 84% of the cell height in the horizontal middle; the ground ring/mark is 53% of the cell wide; here the mark is small: a rune circle only 30% of the cell wide"
+  3: "the pulse ring wider and fading \u2014 layout: side view; it touches the ground at 84% of the cell height in the horizontal middle; the ground ring/mark is 53% of the cell wide; here the mark is small: a rune circle only 30% of the cell wide"
+  4: "dim \u2014 layout: side view; it touches the ground at 84% of the cell height in the horizontal middle; the ground ring/mark is 53% of the cell wide; here the mark is small: a rune circle only 30% of the cell wide"
+  5: "the glyph brighter again \u2014 layout: side view; it touches the ground at 84% of the cell height in the horizontal middle; the ground ring/mark is 53% of the cell wide; here the mark is small: a rune circle only 30% of the cell wide"
+  6: "close to frame 1 so the loop is seamless \u2014 layout: side view; it touches the ground at 84% of the cell height in the horizontal middle; the ground ring/mark is 53% of the cell wide; here the mark is small: a rune circle only 30% of the cell wide"
+placeholder: { accent: '#f1efe6' }

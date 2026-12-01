@@ -1,0 +1,17 @@
+id: fx_teum_form_drain
+type: fx
+summary: "「틈」 공격 방식 전용 이펙트 — 흡혈(heal·drain) — 둘레에서 몸 쪽으로 빨려 드는 기운의 줄기. (2026-12-01 사용자 \"스킬이 많은데 공격 방식은 11가지로 너무 단순하다\" → 종류 11개 아래 공격 방식 48개, teum/data/forms.json) 이 방식을 쓰는 무공은 종류 그림 대신 이 그림으로 바뀐다. 무색(흰·회색)으로 그리고 게임이 무공 색을 입힌다. 자리: seen from directly above, centered in the cell, outer diameter 70% of the cell width (the game squashes it flat onto the ground)"
+frames: 6
+fps: 16
+events: { impact: 2 }
+min_fill: 0.0005
+palette: ['#ffffff', '#f1efe6', '#c2c6d1', '#8a90a3', '#5d6478', '#3d4459', '#2b2b3a']
+style: "crisp pixel-art visual effect of pure light on black, COLORLESS: only white and cool light-to-mid greys (no hue at all, no blue, no gold, no red), because the game tints it to each skill's own color; a pure white core, then 2-3 stepped grey bands outward that get darker toward the edge, clean stepped edges, a few single-block sparks, no smoke, no gradients, no blur, no anti-aliasing"
+frame_notes:
+  1: "6 small wisps of light at the outer edge \u2014 layout: seen from directly above, centered in the cell, outer diameter 70% of the cell width (the game squashes it flat onto the ground)"
+  2: "impact: the wisps streaming inward along curved paths toward the center \u2014 layout: seen from directly above, centered in the cell, outer diameter 70% of the cell width (the game squashes it flat onto the ground)"
+  3: "the wisps near the center, a soft glow gathering there \u2014 layout: seen from directly above, centered in the cell, outer diameter 70% of the cell width (the game squashes it flat onto the ground)"
+  4: "a bright small orb at the center, a few wisps still arriving \u2014 layout: seen from directly above, centered in the cell, outer diameter 70% of the cell width (the game squashes it flat onto the ground)"
+  5: "the orb fading \u2014 layout: seen from directly above, centered in the cell, outer diameter 70% of the cell width (the game squashes it flat onto the ground)"
+  6: "a faint glow \u2014 layout: seen from directly above, centered in the cell, outer diameter 70% of the cell width (the game squashes it flat onto the ground)"
+placeholder: { accent: '#f1efe6' }

@@ -2,6 +2,7 @@
 // 무공(공격·방어·회복·약화 카드) · 심법(파워·도움 카드)으로 바꾼다. 카드마다 손으로 적은 코드는 없다 — 카드의 주인·종류·대상·효과·등급·비용·속성만 본다.
 // 카드 그림(card_art_*)이 그대로 무공 아이콘이 된다(render.ts).
 import table from '../data/cardskills.json';
+import formsRaw from '../data/forms.json';
 import haun from '../../data/cards/haun.json';
 import kyle from '../../data/cards/kyle.json';
 import elia from '../../data/cards/elia.json';
@@ -36,6 +37,40 @@ type Table = typeof table & { base: Record<string, WeaponLevel> };
 const T = table as unknown as Table;
 const SOURCES: Record<string, Card[]> = { haun, kyle, elia, born, common, abyss } as unknown as Record<string, Card[]>;
 const HEROES = ['haun', 'kyle', 'elia', 'born'];
+const FORMS = (formsRaw as unknown as { forms: Record<string, { kind: string; desc: string }> }).forms;
+/** 종류마다 공격 방식(forms.json 순서) */
+const FORMS_OF: Record<string, string[]> = {};
+for (const [id, f] of Object.entries(FORMS)) (FORMS_OF[f.kind] ??= []).push(id);
+
+/** 카드 특징으로 공격 방식 고르기(2026-12-01 "공격 방식이 너무 단순하다"): 맞는 특징이 있으면 그것, 없으면 카드 id로 고른다 */
+function pickForm(kind: Kind, c: Card, f: { damage: number; times: number; all: boolean; element?: string; debuff: boolean; blocks: boolean; cost: number }): string {
+  const h = hash(`${c.id}:form`);
+  const any = (list: string[]) => list[h % list.length];
+  switch (kind) {
+    case 'slash':
+      return f.times >= 3 ? 'combo' : f.times === 2 ? 'cross' : f.all ? 'spin' : f.damage >= 120 ? 'thrust' : any(FORMS_OF.slash);
+    case 'bolt':
+      return f.times >= 2 ? 'fan' : f.cost >= 2 ? 'boomerang' : f.debuff ? 'seek' : any(FORMS_OF.bolt);
+    case 'wave':
+      return f.all ? 'star' : f.damage >= 150 ? 'swell' : any(FORMS_OF.wave);
+    case 'orbit':
+      return f.blocks && !f.damage ? any(['ring', 'twin', 'breathe']) : any(FORMS_OF.orbit);
+    case 'nova':
+      return f.debuff && !f.damage ? any(['echo', 'implode']) : f.damage >= 120 ? 'quake' : any(FORMS_OF.nova);
+    case 'aura':
+      return f.blocks ? any(['field', 'pulse']) : f.debuff ? any(['vortex', 'trail']) : any(FORMS_OF.aura);
+    case 'strike':
+      return f.element === 'lightning' && f.all ? 'march' : f.damage >= 150 ? 'meteor' : f.times >= 2 ? 'scatter' : any(FORMS_OF.strike);
+    case 'rain':
+      return f.debuff ? 'mine' : f.times >= 2 ? 'volley' : any(FORMS_OF.rain);
+    case 'chain':
+      return f.all ? 'fork' : f.debuff ? 'tether' : any(FORMS_OF.chain);
+    case 'beam':
+      return f.damage >= 150 ? 'lance' : f.all ? 'sweep' : any(FORMS_OF.beam);
+    default:
+      return f.blocks ? 'ward' : f.cost >= 2 ? 'surge' : any(FORMS_OF.heal);
+  }
+}
 
 /** 카드 id로 고르는 정해진 수(같은 카드는 늘 같은 종류·능력치가 된다) */
 function hash(s: string): number {
@@ -92,6 +127,8 @@ export function cardSkills(taken: Set<string>, passiveNames: Record<string, stri
       else if (damage >= 150) kind = (['wave', 'beam', 'strike'] as Kind[])[h % 3];
       else if (multi) kind = 'slash';
       else kind = pool[h % pool.length];
+      const form = pickForm(kind, c, { damage, times: Math.max(0, ...dmgFx.map((e) => e.times ?? 1)), all: allEnemies, element, debuff: !!debuff, blocks, cost });
+      const formDesc = FORMS[form]?.desc ?? (T.kindDesc as Record<string, string>)[kind];
       // 맞은 적에게 남기는 것: 속성 → 느림·태움·멈춤, 약화 카드 → 받는 피해 늘림
       const effect = element === 'ice' || debuff?.status === 'chill' || debuff?.status === 'bind' ? 'ice' : element === 'fire' || debuff?.status === 'burn' ? 'fire' : element === 'lightning' || debuff?.status === 'stun' || debuff?.status === 'shock' || debuff?.status === 'drowsy' ? 'shock' : debuff ? 'vuln' : undefined;
       const base = T.base[kind];
@@ -119,7 +156,8 @@ export function cardSkills(taken: Set<string>, passiveNames: Record<string, stri
           name: `${c.name} · 극의`,
           owner,
           kind,
-          desc: `각성 — ${c.name} Lv.5 + 「${passiveNames[partner] ?? partner}」 심법. ${(T.kindDesc as Record<string, string>)[kind]}${tail}, 훨씬 세게.`,
+          form,
+          desc: `각성 — ${c.name} Lv.5 + 「${passiveNames[partner] ?? partner}」 심법. ${formDesc}${tail}, 훨씬 세게.`,
           color,
           levels: [{ ...top, damage: Math.round(top.damage * 2.2), cooldown: Math.round(top.cooldown * 0.7 * 100) / 100, count: top.count + (kind === 'slash' ? 2 : 2), area: Math.round(top.area * 1.25 * 100) / 100 }],
           ...(effect ? { element: effect as WeaponDef['element'] } : {}),
@@ -135,7 +173,8 @@ export function cardSkills(taken: Set<string>, passiveNames: Record<string, stri
         name: c.name,
         owner,
         kind,
-        desc: `${(T.kindDesc as Record<string, string>)[kind]}${tail}.`,
+        form,
+        desc: `${formDesc}${tail}.`,
         color,
         levels,
         ...(effect ? { element: effect as WeaponDef['element'] } : {}),
