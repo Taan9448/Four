@@ -1,0 +1,64 @@
+{
+  "$comment": "「틈」 공격 방식(2026-12-01 사용자 \"스킬이 많은데 공격 방식은 11가지로 너무 단순하다\"): 종류(kind) 11개 아래 공격 방식(form) 48개. 무공은 weapons.json form(카드 무공은 cards.ts가 카드 특징으로 고른다)으로 하나를 갖고, 없으면 그 종류의 default. 움직임은 엔진(sim.ts fireWeapons)이 form마다 정하고 무공별 코드는 없다. damage·cooldown·area는 그 무공 수치에 곱하는 배율(같은 무공이 방식만 바뀌어도 세기가 맞게), 나머지는 방식마다 쓰는 값. fx: 전용 그림 fx_teum_form_<id>의 자리 틀(line 광선처럼 왼쪽 19%에서 61% 길이 · circle 가운데 지름 70% · ground 닿는 곳 아래 84% · shot 가운데 탄) — 그림이 오면 게임이 자동으로 바꾸고, 그 전엔 종류 그림으로 대신한다.",
+  "default": { "slash": "arc", "bolt": "dart", "wave": "line", "orbit": "ring", "nova": "burst", "aura": "field", "strike": "smite", "rain": "pool", "chain": "leap", "beam": "ray", "heal": "mend" },
+  "forms": {
+    "arc": { "kind": "slash", "name": "반달 베기", "desc": "앞쪽을 반달 모양으로 넓게 벤다", "damage": 1, "cooldown": 1, "area": 1 },
+    "thrust": { "kind": "slash", "name": "찌르기", "desc": "좁고 길게 찔러 한 줄을 모두 꿰뚫는다 · 크게 밀어낸다", "damage": 1.28, "cooldown": 1, "area": 1, "len": 2.3, "width": 16, "knock": 1.8, "fx": "line" },
+    "spin": { "kind": "slash", "name": "회전 베기", "desc": "몸을 한 바퀴 돌려 둘레를 모두 벤다", "damage": 0.68, "cooldown": 1.1, "area": 0.85, "fx": "circle" },
+    "combo": { "kind": "slash", "name": "연속 베기", "desc": "좌우로 세 번 이어 벤다", "damage": 0.37, "cooldown": 1.05, "area": 0.9, "hits": 3, "gap": 0.12, "swing": 0.45 },
+    "cross": { "kind": "slash", "name": "엇베기", "desc": "앞을 X자로 두 번 가른다 — 가운데 맞은 적은 두 번 맞는다", "damage": 0.52, "cooldown": 1, "area": 1, "len": 1.7, "width": 14, "fx": "line" },
+
+    "dart": { "kind": "bolt", "name": "곧은 탄", "desc": "가까운 적마다 하나씩 곧게 날린다", "damage": 1, "cooldown": 1, "area": 1 },
+    "fan": { "kind": "bolt", "name": "부채살", "desc": "한 쪽으로 여러 발을 부채꼴로 흩뿌린다", "damage": 0.65, "cooldown": 1.05, "area": 0.9, "extra": 2, "spread": 0.18 },
+    "seek": { "kind": "bolt", "name": "유도탄", "desc": "느리게 날아가며 가까운 적을 쫓아 꺾인다", "damage": 0.66, "cooldown": 1.1, "area": 1, "speed": 0.75, "life": 1.8, "turn": 5 },
+    "boomerang": { "kind": "bolt", "name": "회귀", "desc": "멀리 갔다가 되돌아오며 오갈 때 모두 맞힌다", "damage": 0.51, "cooldown": 1.2, "area": 1.15, "life": 1.4, "pierce": 99, "fx": "shot" },
+    "ricochet": { "kind": "bolt", "name": "튕김", "desc": "맞은 적에서 다음 적으로 튕겨 간다", "damage": 0.49, "cooldown": 1.05, "area": 0.9, "bounces": 3, "reach": 260 },
+    "split": { "kind": "bolt", "name": "쪼개짐", "desc": "처음 맞히면 세 갈래로 쪼개져 뒤의 적까지 맞힌다", "damage": 0.7, "cooldown": 1.1, "area": 1, "shards": 3, "shardDamage": 0.5, "shardAngle": 0.5 },
+
+    "line": { "kind": "wave", "name": "검기", "desc": "앞으로 길게 뻗어 여럿을 꿰뚫는다", "damage": 1, "cooldown": 1, "area": 1 },
+    "star": { "kind": "wave", "name": "사방 검기", "desc": "여덟 방향으로 한꺼번에 뻗는다", "damage": 0.81, "cooldown": 1.15, "area": 0.85, "dirs": 8 },
+    "swell": { "kind": "wave", "name": "커지는 검기", "desc": "느리게 나아가며 점점 커진다", "damage": 1.15, "cooldown": 1.15, "area": 0.7, "speed": 0.6, "grow": 2.6, "life": 1.5 },
+    "snake": { "kind": "wave", "name": "뱀 검기", "desc": "뱀처럼 좌우로 굽이치며 넓게 훑는다", "damage": 1.06, "cooldown": 1, "area": 0.9, "sway": 0.7, "freq": 9 },
+
+    "ring": { "kind": "orbit", "name": "둘레 돌기", "desc": "몸 둘레를 고르게 돈다", "damage": 1, "cooldown": 1, "area": 1 },
+    "breathe": { "kind": "orbit", "name": "숨쉬는 고리", "desc": "돌면서 멀어졌다 가까워졌다 한다", "damage": 1.16, "cooldown": 1, "area": 1, "min": 0.55, "max": 1.7, "freq": 2.2 },
+    "sentinel": { "kind": "orbit", "name": "호위검", "desc": "둘레에 떠 있다가 가까운 적에게 날아가 찌르고 돌아온다", "damage": 0.75, "cooldown": 1, "area": 1, "cycle": 0.9, "reach": 240 },
+    "twin": { "kind": "orbit", "name": "겹 고리", "desc": "안쪽과 바깥쪽 두 겹이 서로 반대로 돈다", "damage": 0.89, "cooldown": 1, "area": 1, "inner": 0.6, "outer": 1.35, "extra": 1 },
+
+    "burst": { "kind": "nova", "name": "퍼지는 고리", "desc": "둘레로 고리가 퍼진다", "damage": 1, "cooldown": 1, "area": 1 },
+    "echo": { "kind": "nova", "name": "겹 고리", "desc": "고리가 한 번 더 뒤따라 퍼진다", "damage": 0.58, "cooldown": 1.1, "area": 1, "delay": 0.3, "echo": 0.8 },
+    "implode": { "kind": "nova", "name": "오므라드는 고리", "desc": "멀리서 안으로 오므라들며 적을 끌어당긴다", "damage": 1.03, "cooldown": 1.1, "area": 1.1, "pull": 26 },
+    "quake": { "kind": "nova", "name": "땅울림", "desc": "좁지만 세게 울려 멀리 밀어내고 잠깐 멈추게 한다", "damage": 1.4, "cooldown": 1.05, "area": 0.6, "knock": 26, "fx": "circle" },
+
+    "field": { "kind": "aura", "name": "결계", "desc": "몸 둘레에 닿은 적을 늘 깎는다", "damage": 1, "cooldown": 1, "area": 1 },
+    "pulse": { "kind": "aura", "name": "맥박", "desc": "가끔 한 번씩 크게 뛰어 둘레를 세게 친다", "damage": 2.65, "cooldown": 3, "area": 1.3 },
+    "trail": { "kind": "aura", "name": "발자취", "desc": "지나간 자리에 잠깐 남아 밟은 적을 깎는다", "damage": 1.0, "cooldown": 1, "area": 0.45, "drop": 0.22, "linger": 1.3, "fx": "ground" },
+    "vortex": { "kind": "aura", "name": "소용돌이", "desc": "둘레의 적을 몸 쪽으로 끌어당기며 깎는다", "damage": 0.98, "cooldown": 1, "area": 1.1, "pull": 55, "reach": 1.5, "fx": "circle" },
+
+    "smite": { "kind": "strike", "name": "내리꽂기", "desc": "화면 안 적에게 바로 내리꽂힌다", "damage": 1, "cooldown": 1, "area": 1 },
+    "meteor": { "kind": "strike", "name": "운석", "desc": "자리를 먼저 표시하고 잠시 뒤 크게 떨어진다", "damage": 0.92, "cooldown": 1.25, "area": 1.7, "delay": 0.6, "fx": "ground" },
+    "march": { "kind": "strike", "name": "줄벼락", "desc": "적 쪽으로 한 줄로 이어 떨어진다", "damage": 0.77, "cooldown": 1.1, "area": 0.75, "extra": 3, "step": 58, "gap": 0.08 },
+    "scatter": { "kind": "strike", "name": "산탄", "desc": "작은 것 여럿이 적 무리 위로 흩어져 떨어진다", "damage": 0.75, "cooldown": 1.05, "area": 0.55, "per": 3, "spread": 150 },
+    "pillar": { "kind": "strike", "name": "빛기둥", "desc": "꽂힌 자리에 기둥이 남아 계속 깎는다", "damage": 0.47, "cooldown": 1.15, "area": 0.85, "linger": 1.6, "tick": 0.3, "fx": "ground" },
+
+    "pool": { "kind": "rain", "name": "장판", "desc": "적이 모인 자리에 장판을 깐다", "damage": 1, "cooldown": 1, "area": 1 },
+    "storm": { "kind": "rain", "name": "따라 도는 폭풍", "desc": "장판이 몸 둘레를 돌며 따라다닌다", "damage": 1.12, "cooldown": 1, "area": 0.9, "radius": 120, "spin": 1.6 },
+    "mine": { "kind": "rain", "name": "덫", "desc": "둘레에 덫을 놓고, 적이 밟으면 크게 터진다", "damage": 7.5, "cooldown": 1.1, "area": 1.2, "life": 8, "trigger": 0.45, "place": 150, "fx": "ground" },
+    "volley": { "kind": "rain", "name": "화살비", "desc": "넓은 자리에 작은 화살이 다닥다닥 꽂힌다", "damage": 1.1, "cooldown": 1, "area": 2, "every": 0.1, "bolt": 0.28, "fx": "ground" },
+
+    "leap": { "kind": "chain", "name": "튀기", "desc": "적에서 적으로 차례로 튄다", "damage": 1, "cooldown": 1, "area": 1 },
+    "fork": { "kind": "chain", "name": "갈래", "desc": "첫 적에서 여러 갈래로 한꺼번에 퍼진다", "damage": 0.59, "cooldown": 1, "area": 1.1 },
+    "tether": { "kind": "chain", "name": "잇기", "desc": "가까운 적 여럿과 줄로 이어져 한동안 계속 깎는다", "damage": 0.13, "cooldown": 1.3, "area": 1, "life": 1.6, "tick": 0.2, "reach": 300 },
+    "orb": { "kind": "chain", "name": "구슬 번개", "desc": "느린 번개 구슬이 굴러가며 둘레 적을 계속 지진다", "damage": 0.26, "cooldown": 1.2, "area": 1, "speed": 120, "life": 2.6, "zap": 0.3, "reach": 150, "fx": "shot" },
+
+    "ray": { "kind": "beam", "name": "광선", "desc": "겨눈 쪽으로 한 줄을 길게 꿰뚫는다", "damage": 1, "cooldown": 1, "area": 1 },
+    "sweep": { "kind": "beam", "name": "휩쓸기", "desc": "광선이 부채꼴로 쓸고 지나간다", "damage": 0.13, "cooldown": 1.1, "area": 0.9, "beams": 6, "arc": 1.5, "gap": 0.07 },
+    "prism": { "kind": "beam", "name": "세 갈래", "desc": "광선이 세 갈래로 갈라져 나간다", "damage": 0.23, "cooldown": 1.05, "area": 0.9, "beams": 3, "spread": 0.38 },
+    "lance": { "kind": "beam", "name": "창", "desc": "짧고 굵게 꿰뚫어 크게 밀어낸다", "damage": 0.55, "cooldown": 1, "area": 1, "len": 0.42, "width": 1.2, "knock": 24, "fx": "line" },
+
+    "mend": { "kind": "heal", "name": "회복", "desc": "때마다 체력을 되찾는다", "damage": 1, "cooldown": 1, "area": 1 },
+    "surge": { "kind": "heal", "name": "위기 회복", "desc": "체력이 절반 아래일 때만, 한 번에 크게 되찾는다", "damage": 3.2, "cooldown": 1, "area": 1, "below": 0.5, "retry": 0.5 },
+    "ward": { "kind": "heal", "name": "호신강기", "desc": "잠깐 받는 피해를 크게 줄이는 기막을 두른다", "damage": 0.35, "cooldown": 1, "area": 1, "seconds": 2.5, "mul": 0.45, "fx": "circle" },
+    "drain": { "kind": "heal", "name": "흡혈", "desc": "둘레 적의 기운을 빨아 맞힌 만큼 되찾는다", "damage": 1, "cooldown": 0.8, "area": 1, "radius": 120, "hit": 2.2, "per": 0.3, "fx": "circle" }
+  }
+}
